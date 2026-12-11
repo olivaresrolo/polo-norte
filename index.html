@@ -143,7 +143,7 @@ input[type=range]{width:100%}
   <p class="sub">Videollamadas mágicas</p>
   <button id="btnWait" class="btn primary">Recibir llamada de Santa</button>
   <p id="homeMsg" class="hint"></p>
-  <p class="tiny">v1.3</p>
+  <p class="tiny">v1.4</p>
 </section>
 
 <!-- ===== ESPERANDO ===== -->
@@ -372,7 +372,7 @@ function splitSentences(t){
   return out.length ? out : [t];
 }
 let speakTok = 0;
-function speakBrowser(text){
+function speakBrowser(text, keepTok){
   return new Promise(resolve => {
     text = cleanText(text);
     if (!text || !inCall && !testingVoice){ resolve(); return; }
@@ -380,7 +380,7 @@ function speakBrowser(text){
     setState('speaking');
     if (!('speechSynthesis' in window)){ setMouth(true); setTimeout(() => { setMouth(false); if (state === 'speaking') state = 'idle'; resolve(); }, Math.min(14000, 900 + text.length * 70)); return; }
     try{ speechSynthesis.cancel(); }catch(e){}
-    const parts = splitSentences(text); const v = pickVoice(); const tok = ++speakTok; let i = 0;
+    const parts = splitSentences(text); const v = pickVoice(); const tok = keepTok ? speakTok : ++speakTok; let i = 0;
     const next = () => {
       if (tok !== speakTok){ setMouth(false); if (state === 'speaking') state = 'idle'; resolve(); return; }
       if (i >= parts.length){ setMouth(false); if (state === 'speaking') state = 'idle'; resolve(); return; }
@@ -431,18 +431,54 @@ async function playB64(b64, mime){
     setMouth(true); src.start();
   });
 }
-/* audio: objeto {audio,mime} ya generado, false = usar voz del teléfono, undefined = pedirla ahora */
-async function speak(text, audio){
+/* caché de voz para frases fijas (saludo, muletillas, avisos): memoria + IndexedDB */
+const ttsMem = new Map(), ttsReady = new Map();
+const vkey = t => 'tts|' + (cfg.vozGemini || 'Algenib') + '|' + cleanText(t);
+function fetchVoiceCached(text){
+  const k = vkey(text);
+  if (ttsMem.has(k)) return ttsMem.get(k);
+  const p = (async () => {
+    try{ const hit = await idbGet(k); if (hit && hit.audio){ ttsReady.set(k, hit); return hit; } }catch(e){}
+    const a = await fetchVoice(text);
+    if (a){ ttsReady.set(k, a); try{ await idbPut(k, {audio:a.audio, mime:a.mime}); }catch(e){} }
+    else ttsMem.delete(k);
+    return a;
+  })();
+  ttsMem.set(k, p); return p;
+}
+const FILLERS = ['Mmm…', 'A ver, a ver…', 'Mmm, déjame pensar…', '¡Jo, jo, jo!', 'Oh, oh…'];
+function prefetchFixed(){
+  if (!useNaturalVoice()) return;
+  const n = nombre() || 'amiguito';
+  const list = [...splitSentences(cleanText(greetText || buildGreeting())), ...FILLERS];
+  (async () => { for (const t of list){ await fetchVoiceCached(t); } })();
+}
+/* audio: {audio,mime} ya generado · false = voz del teléfono · undefined = voz natural frase por frase */
+async function speak(text, audio, opts){
   text = cleanText(text);
   if (!text || (!inCall && !testingVoice)) return;
   const tok = ++speakTok;
-  if (audio === undefined && useNaturalVoice()){ setState('thinking'); audio = await fetchVoice(text); }
-  if (tok !== speakTok || (!inCall && !testingVoice)) return;
   if (audio && audio.audio){
     showSubs(text, null); setState('speaking');
-    try{ await playB64(audio.audio, audio.mime); if (state === 'speaking') state = 'idle'; return; }catch(e){ lastVoiceErr = 'no se pudo reproducir'; }
+    try{ await playB64(audio.audio, audio.mime); if (state === 'speaking') state = 'idle'; return; }catch(e){}
   }
-  if (tok !== speakTok) return;
+  if (audio !== false && useNaturalVoice()){
+    const parts = splitSentences(text);
+    const cached = opts && opts.cache;
+    const proms = parts.map(p => cached ? fetchVoiceCached(p) : fetchVoice(p));
+    showSubs(text, null);
+    for (let i = 0; i < parts.length; i++){
+      if (tok !== speakTok) return;
+      if (state !== 'speaking') setState('thinking');
+      const a = await proms[i];
+      if (tok !== speakTok || (!inCall && !testingVoice)) return;
+      setState('speaking');
+      if (a){ try{ await playB64(a.audio, a.mime); continue; }catch(e){} }
+      await speakBrowser(parts[i], true);
+    }
+    if (state === 'speaking') state = 'idle';
+    return;
+  }
   await speakBrowser(text);
 }
 
@@ -542,12 +578,12 @@ $('btnWait').onclick = async () => {
   try{ const s = await navigator.mediaDevices.getUserMedia({audio:true, video: cfg.camara ? {facingMode:'user'} : false}); s.getTracks().forEach(t => t.stop()); }
   catch(e){ try{ const s = await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(t => t.stop()); }catch(e2){} }
   keepAwake();
-  voiceFails = 0; greetText = buildGreeting(); greetVoice = useNaturalVoice() ? fetchVoice(greetText) : null;
+  voiceFails = 0; greetText = buildGreeting(); prefetchFixed();
   show('waiting');
   let n = Math.max(1, +cfg.espera || 5); $('waitCount').textContent = n;
   waitInt = setInterval(() => { n--; $('waitCount').textContent = n; if (n <= 0){ clearInterval(waitInt); incoming(); } }, 1000);
 };
-let waitInt = null, greetText = '', greetVoice = null;
+let waitInt = null, greetText = '';
 function buildGreeting(){ const n = nombre();
   return n ? `¡Jo, jo, jo! ¡Hola, ${n}! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. Cuéntame, ¿cómo estás?`
            : '¡Jo, jo, jo! ¡Hola, mi pequeño amigo! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. ¿Cómo te llamas?'; }
@@ -582,10 +618,8 @@ async function startCall(){
   timerInt = setInterval(() => { $('timer').textContent = fmt(Date.now() - callStart); }, 500);
   maxTimer = setTimeout(timeUp, Math.max(1, +cfg.maxMin || 8) * 60000);
   const greet = greetText || buildGreeting();
-  let ga; if (greetVoice){ ga = await greetVoice; if (!ga) ga = false; }
-  if (!inCall) return;
   history.push({role:'model', text:greet});
-  await speak(greet, ga);
+  await speak(greet, undefined, {cache:true});
   afterSpeak();
 }
 function afterSpeak(){ if (!inCall) return; if (cfg.manosLibres && !micPaused) setTimeout(listen, 300); else setState('idle'); }
@@ -594,8 +628,14 @@ async function handleUser(text){
   if (!inCall) return;
   stopListening(); setState('thinking'); showSubs(null, cfg.subtitulos ? text : null);
   history.push({role:'user', text});
+  let fillerP = null;
+  if (useNaturalVoice() && Math.random() < 0.75){
+    const fa = ttsReady.get(vkey(pick(FILLERS)));
+    if (fa){ setState('speaking'); fillerP = playB64(fa.audio, fa.mime).catch(() => {}); }
+  }
   let reply = null, audio;
   if (cfg.url && navigator.onLine !== false){ try{ const res = await askBackend(); if (res){ reply = res.reply; audio = res.audio; } }catch(e){ reply = null; } }
+  if (fillerP){ await fillerP; setState('thinking'); }
   if (!inCall) return;
   if (!reply) reply = localReply(text);
   const bye = isGoodbye(text);
@@ -610,7 +650,7 @@ async function handleUser(text){
 async function askBackend(){
   const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 25000);
   try{
-    const conVoz = useNaturalVoice();
+    const conVoz = false;
     const payload = {token: cfg.token, nino: ninoData(), historial: history.slice(-16), minutos: Math.round((Date.now() - callStart) / 60000), maxMin: +cfg.maxMin || 8, conVoz, vozNombre: cfg.vozGemini || 'Algenib'};
     const r = await fetch(cfg.url, {method:'POST', body: JSON.stringify(payload), signal: ctrl.signal, redirect:'follow'});
     const j = await r.json();
@@ -628,18 +668,18 @@ async function nudge(){
   nudges++;
   const n = nombre() || 'amiguito';
   if (nudges >= 3){
-    await speak(`Parece que se cortó un poquito la conexión, ${n}. Tengo que volver con los duendes. ¡Pórtate muy bien y feliz Navidad! ¡Jo, jo, jo!`);
+    await speak(`Parece que se cortó un poquito la conexión, ${n}. Tengo que volver con los duendes. ¡Pórtate muy bien y feliz Navidad! ¡Jo, jo, jo!`, undefined, {cache:true});
     await sleep(600); endCall(); return;
   }
   const opts = [`¿Sigues ahí, ${n}? Los renos hacen tanto ruido que no te escuché.`, `${n}, ¿me escuchas? Cuéntame algo, ¡me encanta conversar contigo!`, `Mmm, creo que la señal del Polo Norte está débil. ¿Me dices otra vez, ${n}?`];
-  await speak(opts[Math.floor(Math.random() * opts.length)]);
+  await speak(opts[Math.floor(Math.random() * opts.length)], undefined, {cache:true});
   afterSpeak();
 }
 async function timeUp(){
   if (!inCall) return;
   stopListening(); stopSpeaking();
   const n = nombre() || 'amiguito';
-  await speak(`¡Oh, ${n}! Los duendes me están llamando, tengo que ir a darles de comer a los renos. Fue un gusto enorme hablar contigo. ¡Pórtate muy bien y feliz Navidad! ¡Jo, jo, jo!`);
+  await speak(`¡Oh, ${n}! Los duendes me están llamando, tengo que ir a darles de comer a los renos. Fue un gusto enorme hablar contigo. ¡Pórtate muy bien y feliz Navidad! ¡Jo, jo, jo!`, undefined, {cache:true});
   await sleep(600); endCall();
 }
 function endCall(){
@@ -752,7 +792,7 @@ $('btnTestVoz').onclick = async () => {
   const t = '¡Jo, jo, jo! Hola, soy Santa Claus y te hablo desde el Polo Norte. ¿Te has portado bien este año?';
   try{
     if (cfg.vozNatural && cfg.url){ voiceFails = 0; out.textContent = 'Generando la voz de Santa…';
-      const a = await fetchVoice(t);
+      const a = await fetchVoice(t); prefetchFixed();
       if (a){ out.textContent = 'Voz natural: ' + (cfg.vozGemini || 'Algenib') + ' (' + (a.model || 'gemini') + ')'; await playB64(a.audio, a.mime); }
       else { out.textContent = 'No se pudo usar la voz natural (' + lastVoiceErr + '). Suena la del teléfono.'; await speakBrowser(t); }
     } else { out.textContent = 'Voz del teléfono'; await speakBrowser(t); }
