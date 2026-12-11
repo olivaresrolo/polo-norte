@@ -143,7 +143,7 @@ input[type=range]{width:100%}
   <p class="sub">Videollamadas mágicas</p>
   <button id="btnWait" class="btn primary">Recibir llamada de Santa</button>
   <p id="homeMsg" class="hint"></p>
-  <p class="tiny">v1.4</p>
+  <p class="tiny">v1.5</p>
 </section>
 
 <!-- ===== ESPERANDO ===== -->
@@ -433,7 +433,7 @@ async function playB64(b64, mime){
 }
 /* caché de voz para frases fijas (saludo, muletillas, avisos): memoria + IndexedDB */
 const ttsMem = new Map(), ttsReady = new Map();
-const vkey = t => 'tts|' + (cfg.vozGemini || 'Algenib') + '|' + cleanText(t);
+const vkey = t => 'tts2|' + (cfg.vozGemini || 'Algenib') + '|' + cleanText(t);
 function fetchVoiceCached(text){
   const k = vkey(text);
   if (ttsMem.has(k)) return ttsMem.get(k);
@@ -810,6 +810,8 @@ $('btnTestApi').onclick = async () => {
 
 /* ================= AVISOS INICIALES / SW ================= */
 (async function init(){
+  try{ const db = await idb(); const tx = db.transaction(ST, 'readwrite'); const st = tx.objectStore(ST);
+    const rq = st.getAllKeys(); rq.onsuccess = () => (rq.result || []).forEach(k => { if (String(k).startsWith('tts|')) st.delete(k); }); }catch(e){}
   await loadVideos();
   const msgs = [];
   if (!cfg.url) msgs.push('Sin Gemini configurado: Santa usará respuestas guionadas.');
