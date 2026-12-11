@@ -143,7 +143,7 @@ input[type=range]{width:100%}
   <p class="sub" id="homeSub">Videollamadas mágicas</p>
   <button id="btnWait" class="btn primary">Recibir llamada de Santa</button>
   <p id="homeMsg" class="hint"></p>
-  <p class="tiny">v2.1</p>
+  <p class="tiny">v2.2</p>
 </section>
 
 <!-- ===== ESPERANDO ===== -->
@@ -527,7 +527,7 @@ function setupStage(){
     vL.onloadedmetadata = () => { try{ vL.currentTime = CALMA[0]; vL.playbackRate = VEL_CALMA; }catch(e){} };
     vL.src = listen.url; vL.play().catch(() => {});
     vT.removeAttribute('src'); vT.load(); vT.style.opacity = 0;
-    fitCanvas(); cv.classList.add('on'); rafId = requestAnimationFrame(draw);
+    cv.classList.add('on'); fitCanvas(); rafId = requestAnimationFrame(draw);
     return;
   }
   vL.onloadedmetadata = null; vL.defaultPlaybackRate = 1; vL.playbackRate = 1;
@@ -553,6 +553,7 @@ function ensurePatch(w, h){
 function draw(){
   rafId = requestAnimationFrame(draw);
   const v = vL, vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
+  if (cv.width <= 2 || Math.abs(cv.clientWidth * Math.min(2, window.devicePixelRatio || 1) - cv.width) > 4) fitCanvas();
   const t = v.currentTime;
   if (laughMode){ if (t >= CALMA[0]){ laughMode = false; v.playbackRate = VEL_CALMA; } }
   else if (t >= CALMA[1] || t < CALMA[0] - 0.15){ try{ v.currentTime = CALMA[0]; }catch(e){} }
