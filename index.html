@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Polo Norte</title>
+<style>
+:root{--red:#e0322f;--green:#1fae5b;--bg:#0b1020}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+.screen{position:fixed;inset:0;display:none}
+.screen.active{display:flex}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{display:block}
+
+/* HOME */
+#home,#waiting,#ended{background:radial-gradient(circle at 50% 28%,#1d2d5c,#0b1020 72%);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.logo{width:34vmin;max-width:170px;aspect-ratio:1;margin-bottom:10px;touch-action:none}
+h1{font-size:clamp(26px,8vmin,40px);letter-spacing:.5px}
+.sub{opacity:.75;margin:4px 0 26px;font-size:clamp(14px,4vmin,18px)}
+.btn{border:0;border-radius:999px;padding:15px 26px;font-size:clamp(15px,4.4vmin,19px);font-weight:600}
+.btn.primary{background:var(--green);box-shadow:0 6px 20px rgba(31,174,91,.35)}
+.btn.ghost{background:rgba(255,255,255,.12)}
+.hint{margin-top:16px;font-size:14px;opacity:.85;max-width:420px;line-height:1.35;color:#ffd98a}
+.tiny{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;opacity:.35}
+.snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.flake{position:absolute;top:-10px;background:#fff;border-radius:50%;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+.big{font-size:clamp(40px,14vmin,70px);font-weight:700;margin:10px 0}
+
+/* INCOMING */
+#incoming{background:#000;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(40px + env(safe-area-inset-top)) 20px calc(36px + env(safe-area-inset-bottom))}
+.inc-bg{position:absolute;inset:0;overflow:hidden}
+.inc-bg video,.inc-bg .svgwrap{width:100%;height:100%;object-fit:cover;filter:blur(14px) brightness(.45);transform:scale(1.15)}
+.inc-top{position:relative;text-align:center}
+.avatar{width:36vmin;max-width:180px;aspect-ratio:1;border-radius:50%;overflow:hidden;margin:0 auto 18px;border:3px solid rgba(255,255,255,.75);background:#1d2d5c;animation:halo 1.6s ease-out infinite}
+.avatar video{width:100%;height:100%;object-fit:cover}
+@keyframes halo{0%{box-shadow:0 0 0 0 rgba(255,255,255,.45)}100%{box-shadow:0 0 0 26px rgba(255,255,255,0)}}
+.inc-top h2{font-size:clamp(26px,8vmin,38px)}
+.inc-top p{opacity:.8;margin-top:6px}
+.inc-actions{position:relative;display:flex;gap:22vmin;align-items:flex-end}
+.inc-actions div{text-align:center;font-size:14px}
+.inc-actions div span{display:block;margin-top:8px;opacity:.85}
+
+/* round buttons */
+.round{width:17vmin;height:17vmin;min-width:58px;min-height:58px;max-width:78px;max-height:78px;border-radius:50%;border:0;display:grid;place-items:center}
+.round svg{width:46%;height:46%;fill:#fff}
+.round.green{background:var(--green)}
+.round.red{background:var(--red)}
+.round.dark{background:rgba(255,255,255,.2);backdrop-filter:blur(8px)}
+.round.off{background:#fff}.round.off svg{fill:#222}
+.pulse{animation:shake 1.2s ease-in-out infinite}
+@keyframes shake{0%,60%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}}
+
+/* CALL */
+#call{background:#000}
+.stage{position:absolute;inset:0;overflow:hidden;background:#111}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.06) contrast(1.03)}
+#vTalk{opacity:0}
+.svgwrap{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#5a2a1a,#1a0d08 75%)}
+.svgwrap svg{width:80vmin;height:80vmin}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))}
+#mouth{transform-box:fill-box;transform-origin:center}
+.talking #mouth{animation:talk .16s ease-in-out infinite alternate}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.9)}}
+.call-top{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top)) 16px 30px;background:linear-gradient(rgba(0,0,0,.6),transparent);display:flex;justify-content:space-between;align-items:flex-start}
+.call-top b{font-size:clamp(16px,5vmin,20px);display:block}
+.call-top span{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}
+.signal{display:flex;gap:3px;align-items:flex-end;height:16px;margin-top:4px}
+.signal i{width:4px;background:#fff;border-radius:1px;opacity:.9}
+#selfCam{position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));width:24vmin;max-width:130px;aspect-ratio:3/4;border-radius:12px;object-fit:cover;transform:scaleX(-1);border:2px solid rgba(255,255,255,.35);background:#222;display:none}
+#selfCam.on{display:block}
+#connecting{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(0,0,0,.75);font-size:17px;z-index:5}
+#connecting.on{display:flex}
+.dots i{display:inline-block;width:9px;height:9px;margin:0 4px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+.call-ctrls{position:absolute;left:0;right:0;bottom:0;padding:40px 16px calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:9vmin;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+#status{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(min(17vmin,78px) + 42px + env(safe-area-inset-bottom));background:rgba(0,0,0,.55);padding:8px 16px;border-radius:999px;font-size:clamp(13px,3.8vmin,16px);white-space:nowrap;display:none;align-items:center;gap:8px}
+#status.on{display:flex}
+#status .dot{width:10px;height:10px;border-radius:50%;background:#3ee07a;animation:blink 1s infinite}
+#subs{position:absolute;left:5%;right:5%;bottom:calc(min(17vmin,78px) + 90px + env(safe-area-inset-bottom));text-align:center;font-size:clamp(15px,4.4vmin,19px);text-shadow:0 1px 4px #000;display:none;line-height:1.3}
+#subs.on{display:block}
+#subs em{display:block;font-style:normal;color:#ffe08a;font-size:.85em;margin-top:6px}
+#kbInput{position:absolute;left:5%;right:5%;bottom:calc(min(17vmin,78px) + 40px + env(safe-area-inset-bottom));padding:11px 14px;border-radius:12px;border:0;font-size:16px;display:none;background:rgba(255,255,255,.92);color:#111;z-index:4}
+#kbInput.on{display:block}
+
+/* CONFIG */
+#config{background:#0f172a;display:none;overflow-y:auto;-webkit-user-select:text;user-select:text;z-index:20}
+#config.active{display:block}
+.cfg{max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+.cfg h2{font-size:22px;margin-bottom:4px}
+.cfg h3{font-size:15px;margin:22px 0 10px;color:#93c5fd;text-transform:uppercase;letter-spacing:.6px}
+.cfg label{display:block;font-size:13px;opacity:.85;margin:10px 0 4px}
+.cfg input[type=text],.cfg input[type=url],.cfg input[type=number],.cfg input[type=password],.cfg textarea,.cfg select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:15px;font-family:inherit}
+.cfg textarea{min-height:64px;resize:vertical}
+.cfg .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cfg .row>*{flex:1}
+.cfg .chk{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:15px;opacity:1}
+.cfg .chk input{width:20px;height:20px}
+.cfg .slot{background:#1e293b;border-radius:12px;padding:12px;margin:8px 0}
+.cfg .slot b{display:block;margin-bottom:4px}
+.cfg .slot small{display:block;opacity:.7;margin-bottom:8px;line-height:1.3}
+.cfg .slot video{width:100%;max-height:160px;border-radius:8px;background:#000;margin-top:8px;display:none}
+.cfg .slot video.on{display:block}
+.cfg .sbtn{border:0;border-radius:10px;padding:10px 14px;background:#334155;font-size:14px;flex:0 0 auto}
+.cfg .sbtn.ok{background:var(--green)}
+.cfg .sbtn.warn{background:#7f1d1d}
+.cfg .note{font-size:13px;opacity:.75;line-height:1.4;margin-top:6px}
+.cfg .out{font-size:13px;margin-top:8px;color:#fde68a;white-space:pre-wrap}
+.cfg .top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0f172a;padding:8px 0;z-index:2}
+input[type=range]{width:100%}
+</style>
+</head>
+<body>
+
+<!-- ===== SANTA SVG (respaldo si no hay video) ===== -->
+<template id="tplSanta">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+  <circle cx="100" cy="105" r="48" fill="#f6c9a8"/>
+  <path d="M55 90 L100 22 L152 58 L146 90Z" fill="#d42a2a"/>
+  <rect x="48" y="80" width="104" height="20" rx="10" fill="#fff"/>
+  <circle cx="153" cy="59" r="11" fill="#fff"/>
+  <circle cx="84" cy="106" r="4.5" fill="#333"/><circle cx="116" cy="106" r="4.5" fill="#333"/>
+  <circle cx="76" cy="118" r="7" fill="#f2a490" opacity=".6"/><circle cx="124" cy="118" r="7" fill="#f2a490" opacity=".6"/>
+  <path d="M50 112 Q52 178 100 188 Q148 178 150 112 Q136 138 100 138 Q64 138 50 112Z" fill="#fff"/>
+  <ellipse id="mouth" cx="100" cy="141" rx="8" ry="3.5" fill="#7a1f1f"/>
+  <circle cx="100" cy="118" r="7" fill="#e8a08a"/>
+  <ellipse cx="87" cy="128" rx="14" ry="7" fill="#fff"/><ellipse cx="113" cy="128" rx="14" ry="7" fill="#fff"/>
+</svg>
+</template>
+
+<!-- ===== HOME ===== -->
+<section id="home" class="screen active">
+  <div class="snow" id="snow"></div>
+  <div id="logo" class="logo"></div>
+  <h1>Polo Norte</h1>
+  <p class="sub">Videollamadas mágicas</p>
+  <button id="btnWait" class="btn primary">Recibir llamada de Santa</button>
+  <p id="homeMsg" class="hint"></p>
+  <p class="tiny">v1</p>
+</section>
+
+<!-- ===== ESPERANDO ===== -->
+<section id="waiting" class="screen">
+  <p class="sub">Santa está por llamar…</p>
+  <div class="big" id="waitCount">5</div>
+  <button id="btnCancelWait" class="btn ghost">Cancelar</button>
+</section>
+
+<!-- ===== LLAMADA ENTRANTE ===== -->
+<section id="incoming" class="screen">
+  <div class="inc-bg" id="incBg"></div>
+  <div class="inc-top">
+    <div class="avatar" id="incAvatar"></div>
+    <h2>Santa Claus</h2>
+    <p>Videollamada · Polo Norte</p>
+  </div>
+  <div class="inc-actions">
+    <div><button id="btnReject" class="round red" aria-label="Rechazar"><svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></button><span>Rechazar</span></div>
+    <div><button id="btnAccept" class="round green pulse" aria-label="Contestar"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></button><span>Contestar</span></div>
+  </div>
+</section>
+
+<!-- ===== EN LLAMADA ===== -->
+<section id="call" class="screen">
+  <div class="stage" id="stage">
+    <video id="vListen" muted playsinline loop preload="auto"></video>
+    <video id="vTalk" muted playsinline loop preload="auto"></video>
+    <div class="svgwrap" id="svgStage"></div>
+    <div class="vignette"></div>
+  </div>
+  <div class="call-top">
+    <div><b>Santa Claus</b><span id="timer">00:00</span></div>
+    <div class="signal"><i style="height:5px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:16px"></i></div>
+  </div>
+  <video id="selfCam" muted playsinline autoplay></video>
+  <div id="connecting"><div>Conectando con el Polo Norte</div><div class="dots"><i></i><i></i><i></i></div></div>
+  <div id="subs"></div>
+  <div id="status"></div>
+  <input id="kbInput" type="text" placeholder="Escribe y presiona Enter" autocomplete="off" enterkeyhint="send">
+  <div class="call-ctrls">
+    <button id="btnMic" class="round dark" aria-label="Micrófono"></button>
+    <button id="btnHang" class="round red" aria-label="Colgar"><svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></button>
+    <button id="btnCam" class="round dark" aria-label="Cámara"></button>
+  </div>
+</section>
+
+<!-- ===== FIN ===== -->
+<section id="ended" class="screen">
+  <p class="sub">Llamada finalizada</p>
+  <div class="big" id="endDur">00:00</div>
+  <button id="btnBack" class="btn ghost">Volver</button>
+</section>
+
+<!-- ===== CONFIGURACIÓN (papá) ===== -->
+<section id="config" class="screen">
+  <div class="cfg">
+    <div class="top"><h2>Configuración</h2><button id="btnCloseCfg" class="sbtn ok">Guardar y cerrar</button></div>
+
+    <h3>Datos del niño</h3>
+    <div class="row">
+      <div><label for="fNombre">Nombre (como Santa lo llamará)</label><input id="fNombre" type="text" data-k="nombre"></div>
+      <div style="flex:0 0 90px"><label for="fEdad">Edad</label><input id="fEdad" type="number" min="1" max="14" data-k="edad"></div>
+    </div>
+    <label for="fRegalo">Regalo que pidió</label><input id="fRegalo" type="text" data-k="regalo">
+    <label class="chk"><input type="checkbox" data-k="confirmarRegalo"> Santa puede confirmar que traerá ese regalo</label>
+    <label for="fLogros">Logros o cosas lindas del año</label><textarea id="fLogros" data-k="logros" placeholder="Ej: aprendió a andar en bicicleta, ayuda a poner la mesa…"></textarea>
+    <label for="fExtra">Instrucciones extra para Santa</label><textarea id="fExtra" data-k="extra" placeholder="Ej: su perro se llama Toby; recordarle que se lave los dientes…"></textarea>
+
+    <h3>Videos de Santa</h3>
+    <p class="note">Se guardan en este teléfono. También puedes subirlos al repositorio como <b>videos/escuchando.mp4</b> y <b>videos/hablando.mp4</b>.</p>
+    <div class="slot" data-v="escuchando">
+      <b>Santa escuchando</b><small>Se muestra mientras el niño habla (Santa asiente, sonríe).</small>
+      <div class="row"><input type="file" accept="video/*"><button class="sbtn warn" data-del>Borrar</button></div>
+      <div class="out" data-st></div><video muted playsinline loop></video>
+    </div>
+    <div class="slot" data-v="hablando">
+      <b>Santa hablando</b><small>Se muestra mientras suena la voz de Santa (debe mover la boca).</small>
+      <div class="row"><input type="file" accept="video/*"><button class="sbtn warn" data-del>Borrar</button></div>
+      <div class="out" data-st></div><video muted playsinline loop></video>
+    </div>
+
+    <h3>Cerebro de Santa (Gemini)</h3>
+    <label for="fUrl">URL del Apps Script (termina en /exec)</label><input id="fUrl" type="url" data-k="url" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="fToken">Clave de la app (la misma de APP_TOKEN)</label><input id="fToken" type="password" data-k="token">
+    <div class="row" style="margin-top:10px"><button id="btnTestApi" class="sbtn">Probar conexión</button></div>
+    <div class="out" id="apiOut"></div>
+    <p class="note">Sin URL o sin internet, Santa responde con frases guionadas.</p>
+
+    <h3>Voz de Santa</h3>
+    <label for="fVoz">Voz</label><select id="fVoz" data-k="voz"></select>
+    <label>Tono: <span id="lTono"></span></label><input type="range" min="0.1" max="1.5" step="0.05" data-k="tono">
+    <label>Velocidad: <span id="lVel"></span></label><input type="range" min="0.6" max="1.3" step="0.02" data-k="velocidad">
+    <div class="row" style="margin-top:10px"><button id="btnTestVoz" class="sbtn">Probar voz</button></div>
+
+    <h3>Llamada</h3>
+    <div class="row">
+      <div><label for="fEspera">Segundos antes de sonar</label><input id="fEspera" type="number" min="1" max="120" data-k="espera"></div>
+      <div><label for="fMax">Duración máxima (min)</label><input id="fMax" type="number" min="1" max="30" data-k="maxMin"></div>
+    </div>
+    <label class="chk"><input type="checkbox" data-k="manosLibres"> Manos libres (Santa escucha solo, sin tocar el micrófono)</label>
+    <label class="chk"><input type="checkbox" data-k="camara"> Mostrar la cámara del niño (como videollamada real)</label>
+    <label class="chk"><input type="checkbox" data-k="subtitulos"> Mostrar subtítulos</label>
+    <p class="note">Para abrir esta pantalla: mantén presionado el gorro de la pantalla inicial 2 segundos.</p>
+  </div>
+</section>
+
+<script>
+'use strict';
+/* ================= CONFIG ================= */
+const $ = id => document.getElementById(id);
+const LS_KEY = 'santa_cfg_v1';
+const DEF = {nombre:'', edad:'', regalo:'', confirmarRegalo:false, logros:'', extra:'', url:'', token:'',
+  voz:'', tono:0.55, velocidad:0.92, espera:5, maxMin:8, manosLibres:true, camara:true, subtitulos:false};
+let cfg = loadCfg();
+function loadCfg(){ try{ return Object.assign({}, DEF, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); }catch(e){ return Object.assign({}, DEF); } }
+function saveCfg(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }catch(e){} }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const nombre = () => (cfg.nombre || '').trim();
+
+/* ================= IndexedDB (videos) ================= */
+const DBN = 'santa_db', ST = 'videos';
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbPut(k, v){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction(ST, 'readwrite'); tx.objectStore(ST).put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+async function idbGet(k){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction(ST, 'readonly'); const r = tx.objectStore(ST).get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); }); }
+async function idbDel(k){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction(ST, 'readwrite'); tx.objectStore(ST).delete(k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+
+const vids = {escuchando:null, hablando:null};
+const blobUrls = [];
+async function repoHas(path){ try{ const r = await fetch(path, {method:'HEAD', cache:'no-store'}); return r.ok; }catch(e){ return false; } }
+async function loadVideos(){
+  blobUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  for (const k of ['escuchando', 'hablando']){
+    vids[k] = null;
+    let b = null; try{ b = await idbGet(k); }catch(e){}
+    if (b){ const u = URL.createObjectURL(b); blobUrls.push(u); vids[k] = u; }
+    else if (await repoHas('videos/' + k + '.mp4')) vids[k] = 'videos/' + k + '.mp4';
+  }
+}
+
+/* ================= PANTALLAS ================= */
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
+const santaSVG = () => $('tplSanta').content.firstElementChild.cloneNode(true);
+$('logo').appendChild(santaSVG());
+(function snow(){ const s = $('snow'); for (let i = 0; i < 28; i++){ const f = document.createElement('div'); f.className = 'flake'; const z = 2 + Math.random() * 4; f.style.cssText = `left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${6+Math.random()*8}s;animation-delay:${-Math.random()*12}s`; s.appendChild(f); } })();
+
+/* acceso oculto a configuración: mantener presionado el gorro */
+let lpTimer = null;
+$('logo').addEventListener('pointerdown', () => { lpTimer = setTimeout(openConfig, 2000); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('logo').addEventListener(ev, () => clearTimeout(lpTimer)));
+$('logo').addEventListener('contextmenu', e => e.preventDefault());
+
+/* ================= AUDIO (timbre) ================= */
+let actx = null;
+function ac(){ if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+function tone(f, t, d, vol, type){ const c = ac(); const o = c.createOscillator(), g = c.createGain(); o.type = type || 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + 0.05); }
+function ringOnce(){ const c = ac(); const t = c.currentTime + 0.05;
+  const mel = [659,659,659,0,659,659,659,0,659,784,523,587,659]; // Jingle Bells (dominio público)
+  mel.forEach((f, i) => { if (!f) return; const tt = t + i * 0.19; tone(f, tt, 0.22, 0.22); tone(f * 2, tt, 0.12, 0.05, 'sine'); });
+}
+let ringTimer = null;
+function startRinging(){ ringOnce(); ringTimer = setInterval(ringOnce, 3400); if (navigator.vibrate) navigator.vibrate([600,300,600,300,600,300,600,300,600,300,600]); }
+function stopRinging(){ clearInterval(ringTimer); ringTimer = null; if (navigator.vibrate) navigator.vibrate(0); }
+function hangTone(){ const c = ac(); const t = c.currentTime + 0.02; tone(480, t, 0.18, 0.15, 'sine'); tone(480, t + 0.28, 0.18, 0.15, 'sine'); }
+
+/* ================= WAKE LOCK / PANTALLA COMPLETA ================= */
+let wakeLock = null;
+async function keepAwake(){ try{ if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (inCall || ringTimer)) keepAwake(); });
+function goFull(){ try{ const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({navigationUI:'hide'}).catch(() => {}); }catch(e){} }
+
+/* ================= VOZ (síntesis) ================= */
+let voices = [];
+function loadVoices(){ try{ voices = speechSynthesis.getVoices() || []; }catch(e){ voices = []; } }
+if ('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged = () => { loadVoices(); if ($('config').classList.contains('active')) fillVoices(); }; }
+const normLang = l => (l || '').replace('_', '-').toLowerCase();
+function pickVoice(){
+  if (cfg.voz){ const v = voices.find(v => v.name === cfg.voz); if (v) return v; }
+  const es = voices.filter(v => /^es/i.test(v.lang));
+  const pref = ['es-us','es-mx','es-419','es-cl','es-es'];
+  const male = /male|hombre|masc|jorge|diego|pablo|carlos|juan|enrique|miguel/i;
+  for (const p of pref){ const v = es.find(v => normLang(v.lang) === p && male.test(v.name)); if (v) return v; }
+  for (const p of pref){ const v = es.find(v => normLang(v.lang) === p); if (v) return v; }
+  return es[0] || null;
+}
+function primeSpeech(){ try{ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }catch(e){} }
+function cleanText(t){
+  return String(t || '').replace(/\[COLGAR\]/gi, '').replace(/[*_#`~>|]/g, '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
+}
+function splitSentences(t){
+  const raw = t.split(/(?<=[.!?…])\s+/).map(s => s.trim()).filter(Boolean);
+  const out = [];
+  for (const s of raw){ if (out.length && out[out.length - 1].length < 22) out[out.length - 1] += ' ' + s; else out.push(s); }
+  return out.length ? out : [t];
+}
+let speakTok = 0;
+function speak(text){
+  return new Promise(resolve => {
+    text = cleanText(text);
+    if (!text || !inCall && !testingVoice){ resolve(); return; }
+    showSubs(text, null);
+    setState('speaking');
+    if (!('speechSynthesis' in window)){ setMouth(true); setTimeout(() => { setMouth(false); if (state === 'speaking') state = 'idle'; resolve(); }, Math.min(14000, 900 + text.length * 70)); return; }
+    try{ speechSynthesis.cancel(); }catch(e){}
+    const parts = splitSentences(text); const v = pickVoice(); const tok = ++speakTok; let i = 0;
+    const next = () => {
+      if (tok !== speakTok){ setMouth(false); if (state === 'speaking') state = 'idle'; resolve(); return; }
+      if (i >= parts.length){ setMouth(false); if (state === 'speaking') state = 'idle'; resolve(); return; }
+      const u = new SpeechSynthesisUtterance(parts[i++]);
+      if (v){ u.voice = v; u.lang = v.lang; } else u.lang = 'es-US';
+      u.pitch = +cfg.tono; u.rate = +cfg.velocidad; u.volume = 1;
+      let done = false;
+      const fin = () => { if (done) return; done = true; clearTimeout(wd); setTimeout(next, 90); };
+      const wd = setTimeout(fin, 4000 + u.text.length * 115 / Math.max(0.5, +cfg.velocidad));
+      u.onstart = () => setMouth(true);
+      u.onend = fin; u.onerror = fin;
+      setMouth(true);
+      speechSynthesis.speak(u);
+    };
+    next();
+  });
+}
+function stopSpeaking(){ speakTok++; try{ speechSynthesis.cancel(); }catch(e){} setMouth(false); }
+
+/* ================= ESCENARIO (videos / boca) ================= */
+const vL = $('vListen'), vT = $('vTalk');
+let hasSeparateTalk = false, useSvg = false;
+function setupStage(){
+  useSvg = !vids.escuchando && !vids.hablando;
+  $('svgStage').innerHTML = ''; $('svgStage').style.display = useSvg ? 'flex' : 'none';
+  vL.style.display = vT.style.display = useSvg ? 'none' : 'block';
+  if (useSvg){ $('svgStage').appendChild(santaSVG()); return; }
+  const listen = vids.escuchando || vids.hablando, talk = vids.hablando || vids.escuchando;
+  hasSeparateTalk = !!(vids.escuchando && vids.hablando);
+  vL.src = listen; vL.play().catch(() => {});
+  if (hasSeparateTalk){ vT.src = talk; vT.play().catch(() => {}); } else { vT.removeAttribute('src'); vT.load(); }
+  vT.style.opacity = 0;
+}
+let mouthOn = false;
+function setMouth(on){
+  if (on === mouthOn) return; mouthOn = on;
+  if (useSvg){ $('svgStage').classList.toggle('talking', on); return; }
+  if (!hasSeparateTalk) return;
+  if (on){ try{ if (vT.duration) vT.currentTime = Math.random() * Math.max(0, vT.duration - 2); }catch(e){} vT.play().catch(() => {}); vT.style.opacity = 1; }
+  else vT.style.opacity = 0;
+}
+function teardownStage(){ [vL, vT].forEach(v => { try{ v.pause(); }catch(e){} }); setMouth(false); }
+
+/* ================= CÁMARA DEL NIÑO ================= */
+let camStream = null, camOn = false;
+const ICON = {
+  mic:'<svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>',
+  micOff:'<svg viewBox="0 0 24 24"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>',
+  cam:'<svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>',
+  camOff:'<svg viewBox="0 0 24 24"><path d="M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2L2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z"/></svg>'
+};
+async function startCam(){
+  if (camStream) return true;
+  try{ camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:480}, height:{ideal:640}}, audio:false}); $('selfCam').srcObject = camStream; $('selfCam').classList.add('on'); camOn = true; }
+  catch(e){ camOn = false; }
+  renderCtrls(); return camOn;
+}
+function stopCam(){ if (camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; } $('selfCam').srcObject = null; $('selfCam').classList.remove('on'); camOn = false; renderCtrls(); }
+
+/* ================= RECONOCIMIENTO DE VOZ ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, micPaused = false, micBlocked = false, emptyCount = 0, nudges = 0;
+function stopListening(){ try{ if (rec){ rec.onend = null; rec.abort(); } }catch(e){} rec = null; }
+function listen(){
+  if (!inCall || state === 'speaking' || state === 'thinking') return;
+  if (micPaused){ setState('idle'); return; }
+  if (!SR || micBlocked){ setState('idle'); showKb(true); return; }
+  stopListening();
+  const r = new SR(); rec = r;
+  r.lang = 'es-CL'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  let finalT = '', interimT = '';
+  r.onstart = () => setState('listening');
+  r.onresult = e => { interimT = ''; for (let i = e.resultIndex; i < e.results.length; i++){ const x = e.results[i]; if (x.isFinal) finalT += x[0].transcript + ' '; else interimT += x[0].transcript; } if (cfg.subtitulos) showSubs(null, (finalT + interimT).trim()); };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){ micBlocked = true; } };
+  r.onend = () => {
+    if (rec !== r) return; rec = null;
+    if (!inCall) return;
+    const t = (finalT || interimT).trim();
+    if (t){ emptyCount = 0; nudges = 0; handleUser(t); return; }
+    if (micBlocked){ setState('idle'); showKb(true); return; }
+    if (micPaused || state === 'speaking' || state === 'thinking') return;
+    if (++emptyCount >= 4){ emptyCount = 0; nudge(); } else setTimeout(listen, 250);
+  };
+  try{ r.start(); }catch(e){ rec = null; setTimeout(listen, 600); }
+}
+
+/* ================= ESTADO / UI LLAMADA ================= */
+let state = 'idle', inCall = false, testingVoice = false, callStart = 0, timerInt = null, maxTimer = null, history = [];
+function setState(s){
+  state = s; const st = $('status');
+  if (s === 'listening'){ st.innerHTML = '<span class="dot"></span>Santa te escucha… ¡habla!'; st.classList.add('on'); }
+  else if (s === 'thinking'){ st.innerHTML = 'Santa está pensando <span class="dots"><i></i><i></i><i></i></span>'; st.classList.add('on'); }
+  else if (s === 'idle' && inCall){ st.innerHTML = micPaused ? 'Micrófono en pausa' : (SR && !micBlocked ? 'Toca el micrófono para hablar' : 'Escribe tu mensaje'); st.classList.add('on'); }
+  else st.classList.remove('on');
+}
+function showSubs(santa, nino){
+  const el = $('subs'); if (!cfg.subtitulos){ el.classList.remove('on'); return; }
+  if (santa !== null) el.dataset.santa = santa;
+  el.innerHTML = ''; const a = document.createElement('div'); a.textContent = el.dataset.santa || ''; el.appendChild(a);
+  if (nino){ const b = document.createElement('em'); b.textContent = nino; el.appendChild(b); }
+  el.classList.add('on');
+}
+function renderCtrls(){ $('btnMic').innerHTML = micPaused ? ICON.micOff : ICON.mic; $('btnMic').classList.toggle('off', micPaused);
+  $('btnCam').innerHTML = camOn ? ICON.cam : ICON.camOff; $('btnCam').classList.toggle('off', !camOn); }
+function showKb(on){ const k = $('kbInput'); k.classList.toggle('on', on); if (on) setTimeout(() => k.focus(), 50); }
+function fmt(ms){ const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+
+/* ================= FLUJO ================= */
+$('btnWait').onclick = async () => {
+  ac(); primeSpeech(); goFull();
+  $('homeMsg').textContent = '';
+  await loadVideos();
+  try{ const s = await navigator.mediaDevices.getUserMedia({audio:true, video: cfg.camara ? {facingMode:'user'} : false}); s.getTracks().forEach(t => t.stop()); }
+  catch(e){ try{ const s = await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(t => t.stop()); }catch(e2){} }
+  keepAwake();
+  show('waiting');
+  let n = Math.max(1, +cfg.espera || 5); $('waitCount').textContent = n;
+  waitInt = setInterval(() => { n--; $('waitCount').textContent = n; if (n <= 0){ clearInterval(waitInt); incoming(); } }, 1000);
+};
+let waitInt = null;
+$('btnCancelWait').onclick = () => { clearInterval(waitInt); show('home'); };
+
+function incoming(){
+  const src = vids.escuchando || vids.hablando;
+  $('incBg').innerHTML = ''; $('incAvatar').innerHTML = '';
+  if (src){
+    const mk = () => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.autoplay = true; v.src = src; v.play().catch(() => {}); return v; };
+    $('incBg').appendChild(mk()); $('incAvatar').appendChild(mk());
+  } else {
+    const w = document.createElement('div'); w.className = 'svgwrap'; w.style.display = 'flex'; w.appendChild(santaSVG()); $('incBg').appendChild(w);
+    $('incAvatar').appendChild(santaSVG());
+  }
+  show('incoming'); startRinging();
+}
+$('btnReject').onclick = () => { stopRinging(); $('incBg').innerHTML = ''; $('incAvatar').innerHTML = ''; show('home'); };
+$('btnAccept').onclick = () => { stopRinging(); $('incBg').innerHTML = ''; $('incAvatar').innerHTML = ''; startCall(); };
+
+async function startCall(){
+  inCall = true; history = []; micPaused = false; micBlocked = false; emptyCount = 0; nudges = 0; state = 'idle';
+  $('subs').dataset.santa = ''; $('subs').classList.remove('on'); showKb(false);
+  show('call'); setupStage(); renderCtrls();
+  try{ window.history.pushState({call:1}, ''); }catch(e){}
+  if (cfg.camara) startCam();
+  $('connecting').classList.add('on');
+  await sleep(1700);
+  if (!inCall) return;
+  $('connecting').classList.remove('on');
+  callStart = Date.now(); $('timer').textContent = '00:00';
+  timerInt = setInterval(() => { $('timer').textContent = fmt(Date.now() - callStart); }, 500);
+  maxTimer = setTimeout(timeUp, Math.max(1, +cfg.maxMin || 8) * 60000);
+  const n = nombre();
+  const greet = n ? `¡Jo, jo, jo! ¡Hola, ${n}! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. Cuéntame, ¿cómo estás?`
+                  : '¡Jo, jo, jo! ¡Hola, mi pequeño amigo! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. ¿Cómo te llamas?';
+  history.push({role:'model', text:greet});
+  await speak(greet);
+  afterSpeak();
+}
+function afterSpeak(){ if (!inCall) return; if (cfg.manosLibres && !micPaused) setTimeout(listen, 300); else setState('idle'); }
+
+async function handleUser(text){
+  if (!inCall) return;
+  stopListening(); setState('thinking'); showSubs(null, cfg.subtitulos ? text : null);
+  history.push({role:'user', text});
+  let reply = null;
+  if (cfg.url && navigator.onLine !== false){ try{ reply = await askBackend(); }catch(e){ reply = null; } }
+  if (!inCall) return;
+  if (!reply) reply = localReply(text);
+  const bye = isGoodbye(text);
+  const hang = /\[COLGAR\]/i.test(reply) || (bye && /adi[oó]s|chao|hasta (pronto|luego)|feliz navidad/i.test(reply));
+  reply = cleanText(reply);
+  history.push({role:'model', text:reply});
+  await speak(reply);
+  if (hang){ await sleep(700); endCall(); return; }
+  afterSpeak();
+}
+
+async function askBackend(){
+  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 15000);
+  try{
+    const payload = {token: cfg.token, nino: ninoData(), historial: history.slice(-16), minutos: Math.round((Date.now() - callStart) / 60000), maxMin: +cfg.maxMin || 8};
+    const r = await fetch(cfg.url, {method:'POST', body: JSON.stringify(payload), signal: ctrl.signal, redirect:'follow'});
+    const j = await r.json();
+    return (j && j.ok && j.reply) ? String(j.reply) : null;
+  } finally { clearTimeout(to); }
+}
+function ninoData(){ return {nombre: nombre(), edad: cfg.edad, regalo: cfg.regalo, confirmarRegalo: !!cfg.confirmarRegalo, logros: cfg.logros, extra: cfg.extra}; }
+
+async function nudge(){
+  if (!inCall) return;
+  nudges++;
+  const n = nombre() || 'amiguito';
+  if (nudges >= 3){
+    await speak(`Parece que se cortó un poquito la conexión, ${n}. Tengo que volver con los duendes. ¡Pórtate muy bien y feliz Navidad! ¡Jo, jo, jo!`);
+    await sleep(600); endCall(); return;
+  }
+  const opts = [`¿Sigues ahí, ${n}? Los renos hacen tanto ruido que no te escuché.`, `${n}, ¿me escuchas? Cuéntame algo, ¡me encanta conversar contigo!`, `Mmm, creo que la señal del Polo Norte está débil. ¿Me dices otra vez, ${n}?`];
+  await speak(opts[Math.floor(Math.random() * opts.length)]);
+  afterSpeak();
+}
+async function timeUp(){
+  if (!inCall) return;
+  stopListening(); stopSpeaking();
+  const n = nombre() || 'amiguito';
+  await speak(`¡Oh, ${n}! Los duendes me están llamando, tengo que ir a darles de comer a los renos. Fue un gusto enorme hablar contigo. ¡Pórtate muy bien y feliz Navidad! ¡Jo, jo, jo!`);
+  await sleep(600); endCall();
+}
+function endCall(){
+  if (!inCall) return;
+  inCall = false; stopListening(); stopSpeaking(); stopCam(); teardownStage();
+  clearInterval(timerInt); clearTimeout(maxTimer); showKb(false); setState('none');
+  $('connecting').classList.remove('on');
+  hangTone();
+  $('endDur').textContent = callStart ? fmt(Date.now() - callStart) : '00:00';
+  callStart = 0; show('ended');
+  try{ if (wakeLock){ wakeLock.release(); wakeLock = null; } }catch(e){}
+}
+$('btnHang').onclick = endCall;
+$('btnBack').onclick = () => show('home');
+window.addEventListener('popstate', () => { if (inCall) endCall(); });
+
+$('btnMic').onclick = () => {
+  if (!inCall) return;
+  if (state === 'listening'){ micPaused = true; stopListening(); setState('idle'); }
+  else if (state === 'idle'){ micPaused = false; emptyCount = 0; listen(); }
+  else if (state === 'speaking' || state === 'thinking'){ micPaused = !micPaused; }
+  renderCtrls();
+};
+$('btnCam').onclick = () => { if (camOn) stopCam(); else startCam(); };
+
+/* teclado físico (Titan): escribir manda el mensaje */
+document.addEventListener('keydown', e => {
+  if (!inCall || document.activeElement === $('kbInput')) return;
+  if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey){ showKb(true); }
+});
+$('kbInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ const t = e.target.value.trim(); e.target.value = ''; if (!SR || micBlocked) {} else showKb(false);
+    if (t && inCall && state !== 'thinking'){ stopSpeaking(); emptyCount = 0; nudges = 0; handleUser(t); } }
+  else if (e.key === 'Escape'){ showKb(false); }
+});
+
+/* ================= RESPUESTAS GUIONADAS (sin internet) ================= */
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function isGoodbye(t){ return /\b(chao|chau|adios|hasta luego|hasta pronto|me tengo que ir|nos vemos|bye)\b/.test(norm(t)); }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function localReply(text){
+  const t = norm(text), n = nombre() || 'amiguito', r = (cfg.regalo || '').trim(), lg = (cfg.logros || '').trim();
+  if (isGoodbye(text)) return `¡Chao, ${n}! Fue maravilloso hablar contigo. ¡Pórtate muy bien, que te estaré mirando desde el Polo Norte! ¡Feliz Navidad! ¡Jo, jo, jo! [COLGAR]`;
+  const rules = [
+    [/regalo|juguete|quiero|pedi|pedir|traer|traes|carta/, () => r
+      ? (cfg.confirmarRegalo ? `¡Claro que me acuerdo! Pediste ${r}. Los duendes ya lo están preparando con muchísimo cariño. ¿Y qué vas a hacer cuando lo tengas?` : `Déjame revisar mi lista… ¡aquí está! Pediste ${r}. Los duendes están trabajando muchísimo. ¿Te has portado bien este año?`)
+      : '¡Me encanta hablar de regalos! ¿Qué te gustaría que te traiga esta Navidad?'],
+    [/reno|rodolfo|rudolf|trineo|volar|vuela/, () => pick(['Mis renos están muy contentos, comiendo zanahorias para tener energía. Esa noche vuelan rapidísimo por todo el mundo. ¿Cuál animal es tu favorito?', 'El trineo ya está listo y brillante. Los renos practican vuelos todas las noches. ¿Te gustaría subirte a un trineo?'])],
+    [/duende|elfo|fabrica|taller/, () => 'Los duendes trabajan día y noche en el taller, cantando y armando juguetes. ¡Son muy rápidos y muy chistosos! ¿Tú me ayudarías en el taller?'],
+    [/mama noel|senora claus|esposa/, () => 'La Mamá Noel está horneando galletas de jengibre, ¡huele delicioso! Te manda muchos saludos. ¿Te gustan las galletas?'],
+    [/chimenea|como entras|entrar|puerta|ventana/, () => 'Tengo una llave mágica que abre todas las casas, aunque no tengan chimenea. Entro despacito, sin hacer ruido. ¿Me vas a dejar algo rico para comer?'],
+    [/galleta|leche|comer|comida|zanahoria/, () => '¡Me encantan las galletas con leche! Y a los renos les fascinan las zanahorias. ¿Cuál es tu comida favorita?'],
+    [/portado|portarse|porto|lista|bien|mal|buen nino|buena nina/, () => lg ? `Me contaron cosas muy lindas de ti: ${lg}. ¡Estoy muy orgulloso! ¿Qué más has aprendido este año?` : 'Te he estado mirando desde el Polo Norte y has hecho cosas muy lindas. Sigue ayudando en casa y obedeciendo a tus papás. ¿Me prometes?'],
+    [/cuantos anos|edad|que edad|viejo/, () => 'Uy, tengo tantos años que ya perdí la cuenta. ¡Más que todas las estrellas del cielo! ¿Y tú cuántos años tienes?'],
+    [/nieve|frio|polo norte|donde vives|casa/, () => 'Vivo en el Polo Norte, donde todo está cubierto de nieve y hace muchísimo frío. Por eso uso este traje tan abrigado. ¿Allá hace calor?'],
+    [/cuando|llegas|vienes|vas a venir|noche|24|navidad/, () => 'Llegaré la noche del 24 de diciembre, cuando estés durmiendo. ¡Tienes que dormirte temprano! ¿Me prometes que lo harás?'],
+    [/real|existes|de verdad|eres tu|eres santa|viejito pascuero/, () => '¡Claro que soy yo, el Viejito Pascuero! ¿No me estás viendo? Jo, jo, jo. ¿Qué más quieres saber de mí?'],
+    [/te quiero|te amo|eres lindo|me caes bien/, () => `¡Y yo te quiero muchísimo, ${n}! Me pones muy feliz. ¿Me das un abrazo a la distancia?`],
+    [/color|favorito/, () => 'Mi color favorito es el rojo, ¡como mi traje! ¿Y el tuyo cuál es?'],
+    [/hola|buenas|buenos dias|buenas tardes/, () => `¡Hola, hola, ${n}! ¡Qué gusto escucharte! ¿Qué me quieres contar?`],
+    [/como estas|que tal/, () => 'Estoy muy bien, un poquito cansado de tanto trabajo, pero feliz de hablar contigo. ¿Y tú cómo estás?'],
+    [/bien|feliz|contento/, () => '¡Qué bueno! Me alegra muchísimo. Cuéntame, ¿qué es lo que más te gusta de la Navidad?']
+  ];
+  for (const [re, fn] of rules) if (re.test(t)) return fn();
+  return pick([`¡Jo, jo, jo! ¡Qué interesante, ${n}! Cuéntame más.`, 'Mmm, eso me hace pensar… ¿y tú qué crees?', '¿Sabes? Los duendes también me preguntan eso. ¿Qué más te gustaría saber del Polo Norte?', `¡Qué lindo lo que me cuentas, ${n}! ¿Qué es lo que más te gusta hacer?`]);
+}
+
+/* ================= CONFIGURACIÓN (UI) ================= */
+function fillVoices(){
+  const sel = $('fVoz'); sel.innerHTML = '';
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Automática (español)'; sel.appendChild(o0);
+  voices.filter(v => /^es/i.test(v.lang)).forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = `${v.name} (${v.lang})`; sel.appendChild(o); });
+  sel.value = cfg.voz || '';
+}
+function bindCfg(){
+  document.querySelectorAll('#config [data-k]').forEach(el => {
+    const k = el.dataset.k;
+    if (el.type === 'checkbox') el.checked = !!cfg[k]; else el.value = cfg[k] ?? '';
+    el.oninput = el.onchange = () => {
+      cfg[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? (el.value === '' ? '' : +el.value) : el.value.trim();
+      if (k === 'url' || k === 'token') cfg[k] = el.value.trim();
+      saveCfg(); labels();
+    };
+  });
+  labels();
+}
+function labels(){ $('lTono').textContent = (+cfg.tono).toFixed(2); $('lVel').textContent = (+cfg.velocidad).toFixed(2); }
+async function refreshSlots(){
+  for (const slot of document.querySelectorAll('#config .slot')){
+    const k = slot.dataset.v, st = slot.querySelector('[data-st]'), pv = slot.querySelector('video');
+    let b = null; try{ b = await idbGet(k); }catch(e){}
+    if (pv.dataset.url){ URL.revokeObjectURL(pv.dataset.url); pv.dataset.url = ''; }
+    if (b){ const u = URL.createObjectURL(b); pv.dataset.url = u; pv.src = u; pv.classList.add('on'); pv.play().catch(() => {}); st.textContent = `Cargado: ${b.name || 'video'} (${(b.size / 1048576).toFixed(1)} MB)`; }
+    else if (await repoHas('videos/' + k + '.mp4')){ pv.src = 'videos/' + k + '.mp4'; pv.classList.add('on'); pv.play().catch(() => {}); st.textContent = 'Usando videos/' + k + '.mp4 del repositorio'; }
+    else { pv.removeAttribute('src'); pv.classList.remove('on'); st.textContent = 'Sin video'; }
+  }
+}
+document.querySelectorAll('#config .slot').forEach(slot => {
+  const k = slot.dataset.v;
+  slot.querySelector('input[type=file]').onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return;
+    slot.querySelector('[data-st]').textContent = 'Guardando…';
+    try{ await idbPut(k, f); }catch(err){ slot.querySelector('[data-st]').textContent = 'No se pudo guardar: ' + err; return; }
+    e.target.value = ''; refreshSlots(); };
+  slot.querySelector('[data-del]').onclick = async () => { try{ await idbDel(k); }catch(e){} refreshSlots(); };
+});
+function openConfig(){ loadVoices(); fillVoices(); bindCfg(); refreshSlots(); $('apiOut').textContent = ''; show('config'); }
+$('btnCloseCfg').onclick = () => { saveCfg(); document.querySelectorAll('#config .slot video').forEach(v => { try{ v.pause(); }catch(e){} }); show('home'); };
+$('btnTestVoz').onclick = async () => { testingVoice = true; await speak('¡Jo, jo, jo! Hola, soy Santa Claus y te hablo desde el Polo Norte.'); testingVoice = false; };
+$('btnTestApi').onclick = async () => {
+  const out = $('apiOut'); if (!cfg.url){ out.textContent = 'Falta la URL.'; return; }
+  out.textContent = 'Probando…';
+  try{
+    const r = await fetch(cfg.url, {method:'POST', body: JSON.stringify({token: cfg.token, nino: ninoData(), historial:[{role:'model', text:'¡Jo, jo, jo! ¡Hola!'}, {role:'user', text:'Hola Santa, ¿qué están haciendo los duendes?'}], minutos:0, maxMin:8})});
+    const j = await r.json();
+    out.textContent = j.ok ? `OK (${j.model || 'gemini'}): ${j.reply}` : 'Error: ' + (j.error || 'sin respuesta');
+  }catch(e){ out.textContent = 'Error de conexión: ' + e.message; }
+};
+
+/* ================= AVISOS INICIALES / SW ================= */
+(async function init(){
+  await loadVideos();
+  const msgs = [];
+  if (!vids.escuchando && !vids.hablando) msgs.push('Aún no hay videos de Santa: se mostrará un Santa dibujado.');
+  if (!cfg.url) msgs.push('Sin Gemini configurado: Santa usará respuestas guionadas.');
+  if (!SR) msgs.push('Este navegador no reconoce voz: usa Chrome en Android.');
+  $('homeMsg').textContent = msgs.join(' ');
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
