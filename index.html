@@ -143,7 +143,7 @@ input[type=range]{width:100%}
   <p class="sub">Videollamadas mágicas</p>
   <button id="btnWait" class="btn primary">Recibir llamada de Santa</button>
   <p id="homeMsg" class="hint"></p>
-  <p class="tiny">v1.2</p>
+  <p class="tiny">v1.3</p>
 </section>
 
 <!-- ===== ESPERANDO ===== -->
@@ -234,10 +234,18 @@ input[type=range]{width:100%}
     <p class="note">Sin URL o sin internet, Santa responde con frases guionadas.</p>
 
     <h3>Voz de Santa</h3>
-    <label for="fVoz">Voz</label><select id="fVoz" data-k="voz"></select>
-    <label>Tono: <span id="lTono"></span></label><input type="range" min="0.1" max="1.5" step="0.05" data-k="tono">
-    <label>Velocidad: <span id="lVel"></span></label><input type="range" min="0.6" max="1.3" step="0.02" data-k="velocidad">
+    <label class="chk"><input type="checkbox" data-k="vozNatural"> Voz natural de Gemini (recomendada, necesita internet)</label>
+    <label for="fVozG">Voz de Santa (Gemini)</label><select id="fVozG" data-k="vozGemini">
+      <option value="Algenib">Algenib — grave y rasposa</option><option value="Gacrux">Gacrux — madura</option>
+      <option value="Charon">Charon — cálida</option><option value="Orus">Orus — firme</option>
+      <option value="Iapetus">Iapetus — clara</option><option value="Enceladus">Enceladus — suave</option>
+      <option value="Alnilam">Alnilam — firme y grave</option><option value="Umbriel">Umbriel — tranquila</option>
+    </select>
+    <label for="fVoz">Voz del teléfono (respaldo si falla la natural)</label><select id="fVoz" data-k="voz"></select>
     <div class="row" style="margin-top:10px"><button id="btnTestVoz" class="sbtn">Probar voz</button></div>
+    <div class="out" id="vozOut"></div>
+    <label>Tono (voz del teléfono): <span id="lTono"></span></label><input type="range" min="0.1" max="1.5" step="0.05" data-k="tono">
+    <label>Velocidad (voz del teléfono): <span id="lVel"></span></label><input type="range" min="0.6" max="1.3" step="0.02" data-k="velocidad">
 
     <h3>Llamada</h3>
     <div class="row">
@@ -257,7 +265,7 @@ input[type=range]{width:100%}
 const $ = id => document.getElementById(id);
 const LS_KEY = 'santa_cfg_v1';
 const DEF = {nombre:'', edad:'', regalo:'', confirmarRegalo:false, logros:'', extra:'', url:'https://script.google.com/macros/s/AKfycbx8pCLytsZENX5a_frgqeQoU1ryWzGjbvicuNx-boGQmT0-2L7j7Y_j0QUUMckzP0eaMw/exec', token:'',
-  voz:'', tono:0.55, velocidad:0.92, espera:5, maxMin:8, manosLibres:true, camara:true, subtitulos:false};
+  voz:'', vozNatural:true, vozGemini:'Algenib', tono:0.55, velocidad:0.92, espera:5, maxMin:8, manosLibres:true, camara:true, subtitulos:false};
 let cfg = loadCfg();
 function loadCfg(){ try{ return Object.assign({}, DEF, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); }catch(e){ return Object.assign({}, DEF); } }
 function saveCfg(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }catch(e){} }
@@ -364,7 +372,7 @@ function splitSentences(t){
   return out.length ? out : [t];
 }
 let speakTok = 0;
-function speak(text){
+function speakBrowser(text){
   return new Promise(resolve => {
     text = cleanText(text);
     if (!text || !inCall && !testingVoice){ resolve(); return; }
@@ -390,7 +398,53 @@ function speak(text){
     next();
   });
 }
-function stopSpeaking(){ speakTok++; try{ speechSynthesis.cancel(); }catch(e){} setMouth(false); }
+function stopSpeaking(){ speakTok++; try{ speechSynthesis.cancel(); }catch(e){} try{ if (curSrc) curSrc.stop(); }catch(e){} curSrc = null; setMouth(false); }
+
+/* ===== VOZ NATURAL (Gemini TTS vía Apps Script) ===== */
+let curSrc = null, voiceFails = 0, lastVoiceErr = '';
+function useNaturalVoice(){ return !!(cfg.vozNatural && cfg.url && navigator.onLine !== false && voiceFails < 2); }
+async function fetchVoice(text){
+  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 16000);
+  try{
+    const r = await fetch(cfg.url, {method:'POST', signal: ctrl.signal, body: JSON.stringify({token: cfg.token, accion:'voz', texto: cleanText(text), vozNombre: cfg.vozGemini || 'Algenib'})});
+    const j = await r.json();
+    if (j && j.ok && j.audio){ voiceFails = 0; return {audio: j.audio, mime: j.mime, model: j.model}; }
+    lastVoiceErr = (j && j.error) || 'sin audio'; voiceFails++; return null;
+  }catch(e){ lastVoiceErr = e.name === 'AbortError' ? 'demoró demasiado' : e.message; voiceFails++; return null; }
+  finally { clearTimeout(to); }
+}
+async function playB64(b64, mime){
+  const c = ac(); const bin = atob(b64); let buf;
+  if (/L16|pcm/i.test(mime || 'L16')){
+    const rate = +(((mime || '').match(/rate=(\d+)/) || [])[1]) || 24000;
+    const n = bin.length >> 1; buf = c.createBuffer(1, n, rate); const ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++){ let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+  } else {
+    const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    buf = await c.decodeAudioData(u8.buffer);
+  }
+  return new Promise(res => {
+    const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination);
+    curSrc = src; let done = false;
+    const fin = () => { if (done) return; done = true; if (curSrc === src) curSrc = null; setMouth(false); res(); };
+    src.onended = fin; setTimeout(fin, buf.duration * 1000 + 1500);
+    setMouth(true); src.start();
+  });
+}
+/* audio: objeto {audio,mime} ya generado, false = usar voz del teléfono, undefined = pedirla ahora */
+async function speak(text, audio){
+  text = cleanText(text);
+  if (!text || (!inCall && !testingVoice)) return;
+  const tok = ++speakTok;
+  if (audio === undefined && useNaturalVoice()){ setState('thinking'); audio = await fetchVoice(text); }
+  if (tok !== speakTok || (!inCall && !testingVoice)) return;
+  if (audio && audio.audio){
+    showSubs(text, null); setState('speaking');
+    try{ await playB64(audio.audio, audio.mime); if (state === 'speaking') state = 'idle'; return; }catch(e){ lastVoiceErr = 'no se pudo reproducir'; }
+  }
+  if (tok !== speakTok) return;
+  await speakBrowser(text);
+}
 
 /* ================= ESCENARIO (videos / boca) ================= */
 const vL = $('vListen'), vT = $('vTalk');
@@ -488,11 +542,15 @@ $('btnWait').onclick = async () => {
   try{ const s = await navigator.mediaDevices.getUserMedia({audio:true, video: cfg.camara ? {facingMode:'user'} : false}); s.getTracks().forEach(t => t.stop()); }
   catch(e){ try{ const s = await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(t => t.stop()); }catch(e2){} }
   keepAwake();
+  voiceFails = 0; greetText = buildGreeting(); greetVoice = useNaturalVoice() ? fetchVoice(greetText) : null;
   show('waiting');
   let n = Math.max(1, +cfg.espera || 5); $('waitCount').textContent = n;
   waitInt = setInterval(() => { n--; $('waitCount').textContent = n; if (n <= 0){ clearInterval(waitInt); incoming(); } }, 1000);
 };
-let waitInt = null;
+let waitInt = null, greetText = '', greetVoice = null;
+function buildGreeting(){ const n = nombre();
+  return n ? `¡Jo, jo, jo! ¡Hola, ${n}! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. Cuéntame, ¿cómo estás?`
+           : '¡Jo, jo, jo! ¡Hola, mi pequeño amigo! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. ¿Cómo te llamas?'; }
 $('btnCancelWait').onclick = () => { clearInterval(waitInt); show('home'); };
 
 function incoming(){
@@ -523,11 +581,11 @@ async function startCall(){
   callStart = Date.now(); $('timer').textContent = '00:00';
   timerInt = setInterval(() => { $('timer').textContent = fmt(Date.now() - callStart); }, 500);
   maxTimer = setTimeout(timeUp, Math.max(1, +cfg.maxMin || 8) * 60000);
-  const n = nombre();
-  const greet = n ? `¡Jo, jo, jo! ¡Hola, ${n}! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. Cuéntame, ¿cómo estás?`
-                  : '¡Jo, jo, jo! ¡Hola, mi pequeño amigo! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. ¿Cómo te llamas?';
+  const greet = greetText || buildGreeting();
+  let ga; if (greetVoice){ ga = await greetVoice; if (!ga) ga = false; }
+  if (!inCall) return;
   history.push({role:'model', text:greet});
-  await speak(greet);
+  await speak(greet, ga);
   afterSpeak();
 }
 function afterSpeak(){ if (!inCall) return; if (cfg.manosLibres && !micPaused) setTimeout(listen, 300); else setState('idle'); }
@@ -536,26 +594,31 @@ async function handleUser(text){
   if (!inCall) return;
   stopListening(); setState('thinking'); showSubs(null, cfg.subtitulos ? text : null);
   history.push({role:'user', text});
-  let reply = null;
-  if (cfg.url && navigator.onLine !== false){ try{ reply = await askBackend(); }catch(e){ reply = null; } }
+  let reply = null, audio;
+  if (cfg.url && navigator.onLine !== false){ try{ const res = await askBackend(); if (res){ reply = res.reply; audio = res.audio; } }catch(e){ reply = null; } }
   if (!inCall) return;
   if (!reply) reply = localReply(text);
   const bye = isGoodbye(text);
   const hang = /\[COLGAR\]/i.test(reply) || (bye && /adi[oó]s|chao|hasta (pronto|luego)|feliz navidad/i.test(reply));
   reply = cleanText(reply);
   history.push({role:'model', text:reply});
-  await speak(reply);
+  await speak(reply, audio);
   if (hang){ await sleep(700); endCall(); return; }
   afterSpeak();
 }
 
 async function askBackend(){
-  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 15000);
+  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 25000);
   try{
-    const payload = {token: cfg.token, nino: ninoData(), historial: history.slice(-16), minutos: Math.round((Date.now() - callStart) / 60000), maxMin: +cfg.maxMin || 8};
+    const conVoz = useNaturalVoice();
+    const payload = {token: cfg.token, nino: ninoData(), historial: history.slice(-16), minutos: Math.round((Date.now() - callStart) / 60000), maxMin: +cfg.maxMin || 8, conVoz, vozNombre: cfg.vozGemini || 'Algenib'};
     const r = await fetch(cfg.url, {method:'POST', body: JSON.stringify(payload), signal: ctrl.signal, redirect:'follow'});
     const j = await r.json();
-    return (j && j.ok && j.reply) ? String(j.reply) : null;
+    if (!(j && j.ok && j.reply)) return null;
+    let audio;
+    if (j.audio){ audio = {audio: j.audio, mime: j.mime}; voiceFails = 0; }
+    else if (conVoz){ audio = false; voiceFails++; lastVoiceErr = j.vozError || 'sin audio'; }
+    return {reply: String(j.reply), audio};
   } finally { clearTimeout(to); }
 }
 function ninoData(){ return {nombre: nombre(), edad: cfg.edad, regalo: cfg.regalo, confirmarRegalo: !!cfg.confirmarRegalo, logros: cfg.logros, extra: cfg.extra}; }
@@ -684,7 +747,17 @@ document.querySelectorAll('#config .slot').forEach(slot => {
 });
 function openConfig(){ loadVoices(); fillVoices(); bindCfg(); refreshSlots(); $('apiOut').textContent = ''; show('config'); }
 $('btnCloseCfg').onclick = () => { saveCfg(); document.querySelectorAll('#config .slot video').forEach(v => { try{ v.pause(); }catch(e){} }); show('home'); };
-$('btnTestVoz').onclick = async () => { testingVoice = true; await speak('¡Jo, jo, jo! Hola, soy Santa Claus y te hablo desde el Polo Norte.'); testingVoice = false; };
+$('btnTestVoz').onclick = async () => {
+  const out = $('vozOut'); ac(); testingVoice = true; stopSpeaking();
+  const t = '¡Jo, jo, jo! Hola, soy Santa Claus y te hablo desde el Polo Norte. ¿Te has portado bien este año?';
+  try{
+    if (cfg.vozNatural && cfg.url){ voiceFails = 0; out.textContent = 'Generando la voz de Santa…';
+      const a = await fetchVoice(t);
+      if (a){ out.textContent = 'Voz natural: ' + (cfg.vozGemini || 'Algenib') + ' (' + (a.model || 'gemini') + ')'; await playB64(a.audio, a.mime); }
+      else { out.textContent = 'No se pudo usar la voz natural (' + lastVoiceErr + '). Suena la del teléfono.'; await speakBrowser(t); }
+    } else { out.textContent = 'Voz del teléfono'; await speakBrowser(t); }
+  } finally { testingVoice = false; }
+};
 $('btnTestApi').onclick = async () => {
   const out = $('apiOut'); if (!cfg.url){ out.textContent = 'Falta la URL.'; return; }
   out.textContent = 'Probando…';
