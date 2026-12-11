@@ -81,14 +81,14 @@ h1{font-size:clamp(26px,8vmin,40px);letter-spacing:.5px}
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
 .call-ctrls{position:absolute;left:0;right:0;bottom:0;padding:40px 16px calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:9vmin;background:linear-gradient(transparent,rgba(0,0,0,.6))}
-#status{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(min(17vmin,78px) + 42px + env(safe-area-inset-bottom));background:rgba(0,0,0,.55);padding:8px 16px;border-radius:999px;font-size:clamp(13px,3.8vmin,16px);white-space:nowrap;display:none;align-items:center;gap:8px}
-#status.on{display:flex}
-#status .dot{width:10px;height:10px;border-radius:50%;background:#3ee07a;animation:blink 1s infinite}
+#micSig{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(min(17vmin,78px) + 40px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;background:rgba(31,174,91,.92);display:none;place-items:center;animation:halo 1.4s ease-out infinite;z-index:3}
+#micSig.on{display:grid}
+#micSig svg{width:22px;height:22px;fill:#fff}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:none}
+#cv.on{display:block}
 #subs{position:absolute;left:5%;right:5%;bottom:calc(min(17vmin,78px) + 90px + env(safe-area-inset-bottom));text-align:center;font-size:clamp(15px,4.4vmin,19px);text-shadow:0 1px 4px #000;display:none;line-height:1.3}
 #subs.on{display:block}
 #subs em{display:block;font-style:normal;color:#ffe08a;font-size:.85em;margin-top:6px}
-#kbInput{position:absolute;left:5%;right:5%;bottom:calc(min(17vmin,78px) + 40px + env(safe-area-inset-bottom));padding:11px 14px;border-radius:12px;border:0;font-size:16px;display:none;background:rgba(255,255,255,.92);color:#111;z-index:4}
-#kbInput.on{display:block}
 
 /* CONFIG */
 #config{background:#0f172a;display:none;overflow-y:auto;-webkit-user-select:text;user-select:text;z-index:20}
@@ -140,10 +140,10 @@ input[type=range]{width:100%}
   <div class="snow" id="snow"></div>
   <div id="logo" class="logo"></div>
   <h1>Polo Norte</h1>
-  <p class="sub">Videollamadas mágicas</p>
+  <p class="sub" id="homeSub">Videollamadas mágicas</p>
   <button id="btnWait" class="btn primary">Recibir llamada de Santa</button>
   <p id="homeMsg" class="hint"></p>
-  <p class="tiny">v1.5</p>
+  <p class="tiny">v2.1</p>
 </section>
 
 <!-- ===== ESPERANDO ===== -->
@@ -159,7 +159,7 @@ input[type=range]{width:100%}
   <div class="inc-top">
     <div class="avatar" id="incAvatar"></div>
     <h2>Santa Claus</h2>
-    <p>Videollamada · Polo Norte</p>
+    <p id="incSub">Videollamada · Polo Norte</p>
   </div>
   <div class="inc-actions">
     <div><button id="btnReject" class="round red" aria-label="Rechazar"><svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></button><span>Rechazar</span></div>
@@ -172,6 +172,7 @@ input[type=range]{width:100%}
   <div class="stage" id="stage">
     <video id="vListen" muted playsinline loop preload="auto"></video>
     <video id="vTalk" muted playsinline loop preload="auto"></video>
+    <canvas id="cv"></canvas>
     <div class="svgwrap" id="svgStage"></div>
     <div class="vignette"></div>
   </div>
@@ -182,8 +183,7 @@ input[type=range]{width:100%}
   <video id="selfCam" muted playsinline autoplay></video>
   <div id="connecting"><div>Conectando con el Polo Norte</div><div class="dots"><i></i><i></i><i></i></div></div>
   <div id="subs"></div>
-  <div id="status"></div>
-  <input id="kbInput" type="text" placeholder="Escribe y presiona Enter" autocomplete="off" enterkeyhint="send">
+  <div id="micSig" aria-label="Santa te escucha"><svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></div>
   <div class="call-ctrls">
     <button id="btnMic" class="round dark" aria-label="Micrófono"></button>
     <button id="btnHang" class="round red" aria-label="Colgar"><svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></button>
@@ -242,8 +242,10 @@ input[type=range]{width:100%}
       <option value="Alnilam">Alnilam — firme y grave</option><option value="Umbriel">Umbriel — tranquila</option>
     </select>
     <label for="fVoz">Voz del teléfono (respaldo si falla la natural)</label><select id="fVoz" data-k="voz"></select>
-    <div class="row" style="margin-top:10px"><button id="btnTestVoz" class="sbtn">Probar voz</button></div>
+    <div class="row" style="margin-top:10px"><button id="btnTestVoz" class="sbtn">Probar voz</button><button id="btnPrep" class="sbtn ok">Preparar voces de la llamada</button></div>
     <div class="out" id="vozOut"></div>
+    <label>Gravedad de la voz: <span id="lGrav"></span> <small>(menor = más grave)</small></label><input type="range" min="0.72" max="1" step="0.01" data-k="gravedad">
+    <label>Eco mágico: <span id="lEco"></span></label><input type="range" min="0" max="0.5" step="0.02" data-k="eco">
     <label>Tono (voz del teléfono): <span id="lTono"></span></label><input type="range" min="0.1" max="1.5" step="0.05" data-k="tono">
     <label>Velocidad (voz del teléfono): <span id="lVel"></span></label><input type="range" min="0.6" max="1.3" step="0.02" data-k="velocidad">
 
@@ -255,6 +257,7 @@ input[type=range]{width:100%}
     <label class="chk"><input type="checkbox" data-k="manosLibres"> Manos libres (Santa escucha solo, sin tocar el micrófono)</label>
     <label class="chk"><input type="checkbox" data-k="camara"> Mostrar la cámara del niño (como videollamada real)</label>
     <label class="chk"><input type="checkbox" data-k="subtitulos"> Mostrar subtítulos</label>
+    <label class="chk"><input type="checkbox" data-k="guiada"> Conversación guiada (4 preguntas fijas y despedida, respuestas instantáneas)</label>
     <p class="note">Para abrir esta pantalla: mantén presionado el gorro de la pantalla inicial 2 segundos.</p>
   </div>
 </section>
@@ -264,9 +267,10 @@ input[type=range]{width:100%}
 /* ================= CONFIG ================= */
 const $ = id => document.getElementById(id);
 const LS_KEY = 'santa_cfg_v1';
-const DEF = {nombre:'', edad:'', regalo:'', confirmarRegalo:false, logros:'', extra:'', url:'https://script.google.com/macros/s/AKfycbx8pCLytsZENX5a_frgqeQoU1ryWzGjbvicuNx-boGQmT0-2L7j7Y_j0QUUMckzP0eaMw/exec', token:'',
+const DEF = {nombre:'Valentín', guiada:true, gravedad:0.86, eco:0.22, edad:'', regalo:'', confirmarRegalo:false, logros:'', extra:'', url:'https://script.google.com/macros/s/AKfycbx8pCLytsZENX5a_frgqeQoU1ryWzGjbvicuNx-boGQmT0-2L7j7Y_j0QUUMckzP0eaMw/exec', token:'',
   voz:'', vozNatural:true, vozGemini:'Algenib', tono:0.55, velocidad:0.92, espera:5, maxMin:8, manosLibres:true, camara:true, subtitulos:false};
 let cfg = loadCfg();
+if (!cfg.nombre) cfg.nombre = 'Valentín';
 function loadCfg(){ try{ return Object.assign({}, DEF, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); }catch(e){ return Object.assign({}, DEF); } }
 function saveCfg(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }catch(e){} }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -284,7 +288,11 @@ const blobUrls = [];
 /* Video por defecto (Mixkit, licencia libre): tramos del mismo clip vertical */
 const DEFAULT_SRC = 'https://assets.mixkit.co/videos/51339/51339-720.mp4';
 const DEFAULT_KEY = 'default_51339';
-const DEFAULT_SEG = {escuchando:[3.4, 7.0], hablando:[9.4, 12.7]};
+const DEFAULT_SEG = {escuchando:[11.7, 12.8], hablando:[11.7, 12.8]};
+/* tramos del clip 51339: CALMA = Santa mira a cámara (en cámara lenta); RISA = carcajada que termina en CALMA */
+const CALMA = [11.7, 12.75], RISA_INI = 7.6, VEL_CALMA = 0.4;
+/* boca en el video (fracciones del cuadro 720x1280) */
+const BOCA = {x:0.3125, y:0.484}, PARCHE = {x0:0.21, y0:0.478, w:0.21, h:0.122};
 async function cacheDefault(){
   try{ if (await idbGet(DEFAULT_KEY)) return;
     const r = await fetch(DEFAULT_SRC, {mode:'cors'}); if (!r.ok) return;
@@ -384,6 +392,7 @@ function speakBrowser(text, keepTok){
     const next = () => {
       if (tok !== speakTok){ setMouth(false); if (state === 'speaking') state = 'idle'; resolve(); return; }
       if (i >= parts.length){ setMouth(false); if (state === 'speaking') state = 'idle'; resolve(); return; }
+      maybeLaugh(parts[i]);
       const u = new SpeechSynthesisUtterance(parts[i++]);
       if (v){ u.voice = v; u.lang = v.lang; } else u.lang = 'es-US';
       u.pitch = +cfg.tono; u.rate = +cfg.velocidad; u.volume = 1;
@@ -424,13 +433,31 @@ async function playB64(b64, mime){
     buf = await c.decodeAudioData(u8.buffer);
   }
   return new Promise(res => {
-    const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination);
+    const rate = Math.min(1, Math.max(0.7, +cfg.gravedad || 0.86));
+    const src = c.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+    const low = c.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 220; low.gain.value = 5;
+    const dry = c.createGain(); dry.gain.value = 1;
+    src.connect(low); low.connect(dry); dry.connect(c.destination);
+    const ecoAmt = Math.max(0, +cfg.eco || 0);
+    if (ecoAmt > 0){ const conv = c.createConvolver(); conv.buffer = reverbIR(c); const wet = c.createGain(); wet.gain.value = ecoAmt; low.connect(conv); conv.connect(wet); wet.connect(c.destination); }
+    const an = c.createAnalyser(); an.fftSize = 512; low.connect(an); analyser = an; anaBuf = new Uint8Array(an.fftSize);
     curSrc = src; let done = false;
-    const fin = () => { if (done) return; done = true; if (curSrc === src) curSrc = null; setMouth(false); res(); };
-    src.onended = fin; setTimeout(fin, buf.duration * 1000 + 1500);
+    const fin = () => { if (done) return; done = true; if (curSrc === src) curSrc = null; if (analyser === an) analyser = null; setMouth(false); res(); };
+    src.onended = fin; setTimeout(fin, buf.duration / rate * 1000 + 1500);
     setMouth(true); src.start();
   });
 }
+let analyser = null, anaBuf = null, irCache = null;
+function reverbIR(c){
+  if (irCache && irCache.sampleRate === c.sampleRate) return irCache;
+  const len = Math.floor(c.sampleRate * 2.2), ir = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++){ const d = ir.getChannelData(ch); for (let i = 0; i < len; i++){ const t = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.2) * (i < c.sampleRate * 0.015 ? 0 : 1); } }
+  return irCache = ir;
+}
+/* destello mágico al conectar la llamada */
+function sparkle(){ const c = ac(); const t = c.currentTime + 0.05; [1568, 1976, 2349, 3136, 2637, 3951].forEach((f, i) => tone(f, t + i * 0.09, 0.5, 0.05, 'sine')); }
+const JO = /\bjo\b[\s,.!¡]*\bjo\b/i;
+function maybeLaugh(t){ if (JO.test(t)) startLaugh(); }
 /* caché de voz para frases fijas (saludo, muletillas, avisos): memoria + IndexedDB */
 const ttsMem = new Map(), ttsReady = new Map();
 const vkey = t => 'tts2|' + (cfg.vozGemini || 'Algenib') + '|' + cleanText(t);
@@ -459,7 +486,7 @@ async function speak(text, audio, opts){
   if (!text || (!inCall && !testingVoice)) return;
   const tok = ++speakTok;
   if (audio && audio.audio){
-    showSubs(text, null); setState('speaking');
+    showSubs(text, null); setState('speaking'); maybeLaugh(text);
     try{ await playB64(audio.audio, audio.mime); if (state === 'speaking') state = 'idle'; return; }catch(e){}
   }
   if (audio !== false && useNaturalVoice()){
@@ -472,7 +499,7 @@ async function speak(text, audio, opts){
       if (state !== 'speaking') setState('thinking');
       const a = await proms[i];
       if (tok !== speakTok || (!inCall && !testingVoice)) return;
-      setState('speaking');
+      setState('speaking'); maybeLaugh(parts[i]);
       if (a){ try{ await playB64(a.audio, a.mime); continue; }catch(e){} }
       await speakBrowser(parts[i], true);
     }
@@ -483,18 +510,72 @@ async function speak(text, audio, opts){
 }
 
 /* ================= ESCENARIO (videos / boca) ================= */
-const vL = $('vListen'), vT = $('vTalk');
-let hasSeparateTalk = false, useSvg = false;
+const vL = $('vListen'), vT = $('vTalk'), cv = $('cv'), cx = cv.getContext('2d');
+let hasSeparateTalk = false, useSvg = false, canvasMode = false, laughMode = false, rafId = 0, jaw = 0;
 function setupStage(){
   useSvg = !vids.escuchando && !vids.hablando;
   $('svgStage').innerHTML = ''; $('svgStage').style.display = useSvg ? 'flex' : 'none';
   vL.style.display = vT.style.display = useSvg ? 'none' : 'block';
+  cv.classList.remove('on'); cancelAnimationFrame(rafId); laughMode = false;
   if (useSvg){ $('svgStage').appendChild(santaSVG()); return; }
   const listen = vids.escuchando || vids.hablando, talk = vids.hablando || vids.escuchando;
+  canvasMode = !!(listen.seg && talk.seg && listen.url === talk.url);
+  if (canvasMode){
+    /* un solo video: calma en cámara lenta + risa en el "jo, jo, jo"; la boca se anima en el lienzo */
+    hasSeparateTalk = false; vL._seg = null;
+    vL.defaultPlaybackRate = VEL_CALMA; vL.playbackRate = VEL_CALMA;
+    vL.onloadedmetadata = () => { try{ vL.currentTime = CALMA[0]; vL.playbackRate = VEL_CALMA; }catch(e){} };
+    vL.src = listen.url; vL.play().catch(() => {});
+    vT.removeAttribute('src'); vT.load(); vT.style.opacity = 0;
+    fitCanvas(); cv.classList.add('on'); rafId = requestAnimationFrame(draw);
+    return;
+  }
+  vL.onloadedmetadata = null; vL.defaultPlaybackRate = 1; vL.playbackRate = 1;
   hasSeparateTalk = !!(vids.escuchando && vids.hablando);
   setSeg(vL, listen.seg); vL.src = listen.url; vL.play().catch(() => {});
   if (hasSeparateTalk){ setSeg(vT, talk.seg); vT.src = talk.url; vT.play().catch(() => {}); } else { vT.removeAttribute('src'); vT.load(); }
   vT.style.opacity = 0;
+}
+function startLaugh(){
+  if (!canvasMode || laughMode) return;
+  laughMode = true; try{ vL.playbackRate = 1; vL.currentTime = RISA_INI; vL.play().catch(() => {}); }catch(e){}
+}
+function fitCanvas(){ const r = cv.getBoundingClientRect(); const d = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, Math.round(r.width * d)); cv.height = Math.max(1, Math.round(r.height * d)); }
+window.addEventListener('resize', () => { if (canvasMode && inCall) fitCanvas(); });
+const pc = document.createElement('canvas'), pctx = pc.getContext('2d'), maskC = document.createElement('canvas');
+function ensurePatch(w, h){
+  if (pc.width === w && pc.height === h) return;
+  pc.width = maskC.width = w; pc.height = maskC.height = h;
+  const m = maskC.getContext('2d'); m.clearRect(0, 0, w, h); m.save(); m.translate(w / 2, h * 0.42); m.scale(1, (h * 0.62) / (w * 0.5));
+  const g = m.createRadialGradient(0, 0, 0, 0, 0, w * 0.5); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.55, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  m.fillStyle = g; m.beginPath(); m.arc(0, 0, w * 0.5, 0, Math.PI * 2); m.fill(); m.restore();
+}
+function draw(){
+  rafId = requestAnimationFrame(draw);
+  const v = vL, vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
+  const t = v.currentTime;
+  if (laughMode){ if (t >= CALMA[0]){ laughMode = false; v.playbackRate = VEL_CALMA; } }
+  else if (t >= CALMA[1] || t < CALMA[0] - 0.15){ try{ v.currentTime = CALMA[0]; }catch(e){} }
+  const cw = cv.width, ch = cv.height, s = Math.max(cw / vw, ch / vh);
+  const ox = (cw - vw * s) / 2; let oy = ch / 2 - vh * s * 0.45; oy = Math.min(0, Math.max(ch - vh * s, oy));
+  cx.drawImage(v, 0, 0, vw, vh, ox, oy, vw * s, vh * s);
+  let target = 0;
+  if (mouthOn && !laughMode){
+    if (analyser && anaBuf){ analyser.getByteTimeDomainData(anaBuf); let sum = 0; for (let i = 0; i < anaBuf.length; i++){ const x = (anaBuf[i] - 128) / 128; sum += x * x; } target = Math.min(1, Math.sqrt(sum / anaBuf.length) * 6); }
+    else { const n = performance.now(); target = Math.max(0, 0.45 + 0.4 * Math.sin(n / 85) * Math.sin(n / 41)); }
+  }
+  jaw += (target - jaw) * (target > jaw ? 0.5 : 0.25);
+  if (jaw > 0.03 && !laughMode){
+    const off = jaw * 0.0055 * vh * s;
+    cx.fillStyle = 'rgba(40,10,10,0.8)'; cx.beginPath();
+    cx.ellipse(ox + BOCA.x * vw * s, oy + BOCA.y * vh * s + off * 0.45, 0.038 * vw * s, Math.max(0.5, off * 0.85), 0, 0, Math.PI * 2); cx.fill();
+    const sx = PARCHE.x0 * vw, sy = PARCHE.y0 * vh, sw = PARCHE.w * vw, sh = PARCHE.h * vh;
+    const dw = Math.ceil(sw * s), dh = Math.ceil(sh * s); ensurePatch(dw, dh);
+    pctx.globalCompositeOperation = 'copy'; pctx.drawImage(v, sx, sy, sw, sh, 0, 0, dw, dh);
+    pctx.globalCompositeOperation = 'destination-in'; pctx.drawImage(maskC, 0, 0);
+    pctx.globalCompositeOperation = 'source-over';
+    cx.drawImage(pc, ox + sx * s, oy + sy * s + off);
+  }
 }
 let mouthOn = false;
 function setMouth(on){
@@ -504,7 +585,7 @@ function setMouth(on){
   if (on){ try{ const g = vT._seg; if (g) vT.currentTime = g[0] + Math.random() * Math.max(0, (g[1] - g[0]) * 0.4); else if (vT.duration) vT.currentTime = Math.random() * Math.max(0, vT.duration - 2); }catch(e){} vT.play().catch(() => {}); vT.style.opacity = 1; }
   else vT.style.opacity = 0;
 }
-function teardownStage(){ [vL, vT].forEach(v => { try{ v.pause(); }catch(e){} }); setMouth(false); }
+function teardownStage(){ cancelAnimationFrame(rafId); cv.classList.remove('on'); laughMode = false; [vL, vT].forEach(v => { try{ v.pause(); }catch(e){} }); setMouth(false); }
 
 /* ================= CÁMARA DEL NIÑO ================= */
 let camStream = null, camOn = false;
@@ -529,7 +610,7 @@ function stopListening(){ try{ if (rec){ rec.onend = null; rec.abort(); } }catch
 function listen(){
   if (!inCall || state === 'speaking' || state === 'thinking') return;
   if (micPaused){ setState('idle'); return; }
-  if (!SR || micBlocked){ setState('idle'); showKb(true); return; }
+  if (!SR || micBlocked){ setState('idle'); return; }
   stopListening();
   const r = new SR(); rec = r;
   r.lang = 'es-CL'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
@@ -542,7 +623,7 @@ function listen(){
     if (!inCall) return;
     const t = (finalT || interimT).trim();
     if (t){ emptyCount = 0; nudges = 0; handleUser(t); return; }
-    if (micBlocked){ setState('idle'); showKb(true); return; }
+    if (micBlocked){ setState('idle'); return; }
     if (micPaused || state === 'speaking' || state === 'thinking') return;
     if (++emptyCount >= 4){ emptyCount = 0; nudge(); } else setTimeout(listen, 250);
   };
@@ -551,13 +632,7 @@ function listen(){
 
 /* ================= ESTADO / UI LLAMADA ================= */
 let state = 'idle', inCall = false, testingVoice = false, callStart = 0, timerInt = null, maxTimer = null, history = [];
-function setState(s){
-  state = s; const st = $('status');
-  if (s === 'listening'){ st.innerHTML = '<span class="dot"></span>Santa te escucha… ¡habla!'; st.classList.add('on'); }
-  else if (s === 'thinking'){ st.innerHTML = 'Santa está pensando <span class="dots"><i></i><i></i><i></i></span>'; st.classList.add('on'); }
-  else if (s === 'idle' && inCall){ st.innerHTML = micPaused ? 'Micrófono en pausa' : (SR && !micBlocked ? 'Toca el micrófono para hablar' : 'Escribe tu mensaje'); st.classList.add('on'); }
-  else st.classList.remove('on');
-}
+function setState(s){ state = s; $('micSig').classList.toggle('on', s === 'listening'); }
 function showSubs(santa, nino){
   const el = $('subs'); if (!cfg.subtitulos){ el.classList.remove('on'); return; }
   if (santa !== null) el.dataset.santa = santa;
@@ -567,7 +642,6 @@ function showSubs(santa, nino){
 }
 function renderCtrls(){ $('btnMic').innerHTML = micPaused ? ICON.micOff : ICON.mic; $('btnMic').classList.toggle('off', micPaused);
   $('btnCam').innerHTML = camOn ? ICON.cam : ICON.camOff; $('btnCam').classList.toggle('off', !camOn); }
-function showKb(on){ const k = $('kbInput'); k.classList.toggle('on', on); if (on) setTimeout(() => k.focus(), 50); }
 function fmt(ms){ const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
 
 /* ================= FLUJO ================= */
@@ -578,13 +652,14 @@ $('btnWait').onclick = async () => {
   try{ const s = await navigator.mediaDevices.getUserMedia({audio:true, video: cfg.camara ? {facingMode:'user'} : false}); s.getTracks().forEach(t => t.stop()); }
   catch(e){ try{ const s = await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(t => t.stop()); }catch(e2){} }
   keepAwake();
-  voiceFails = 0; greetText = buildGreeting(); prefetchFixed();
+  voiceFails = 0; greetText = buildGreeting(); prepareVoices();
   show('waiting');
   let n = Math.max(1, +cfg.espera || 5); $('waitCount').textContent = n;
   waitInt = setInterval(() => { n--; $('waitCount').textContent = n; if (n <= 0){ clearInterval(waitInt); incoming(); } }, 1000);
 };
 let waitInt = null, greetText = '';
 function buildGreeting(){ const n = nombre();
+  if (cfg.guiada) return `¡Jo, jo, jo! ¡Hola, ${n || 'mi pequeño amigo'}! ¡Qué alegría verte! Soy Santa Claus y te llamo desde el Polo Norte.`;
   return n ? `¡Jo, jo, jo! ¡Hola, ${n}! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. Cuéntame, ¿cómo estás?`
            : '¡Jo, jo, jo! ¡Hola, mi pequeño amigo! ¡Qué alegría verte! Aquí en el Polo Norte hace muchísimo frío. ¿Cómo te llamas?'; }
 $('btnCancelWait').onclick = () => { clearInterval(waitInt); show('home'); };
@@ -593,7 +668,7 @@ function incoming(){
   const src = vids.escuchando || vids.hablando;
   $('incBg').innerHTML = ''; $('incAvatar').innerHTML = '';
   if (src){
-    const mk = () => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.autoplay = true; setSeg(v, src.seg); v.src = src.url; v.play().catch(() => {}); return v; };
+    const mk = () => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.autoplay = true; setSeg(v, src.seg); if (src.seg){ v.defaultPlaybackRate = VEL_CALMA; v.playbackRate = VEL_CALMA; } v.src = src.url; v.play().catch(() => {}); return v; };
     $('incBg').appendChild(mk()); $('incAvatar').appendChild(mk());
   } else {
     const w = document.createElement('div'); w.className = 'svgwrap'; w.style.display = 'flex'; w.appendChild(santaSVG()); $('incBg').appendChild(w);
@@ -606,32 +681,102 @@ $('btnAccept').onclick = () => { stopRinging(); $('incBg').innerHTML = ''; $('in
 
 async function startCall(){
   inCall = true; history = []; micPaused = false; micBlocked = false; emptyCount = 0; nudges = 0; state = 'idle';
-  $('subs').dataset.santa = ''; $('subs').classList.remove('on'); showKb(false);
+  $('subs').dataset.santa = ''; $('subs').classList.remove('on');
   show('call'); setupStage(); renderCtrls();
   try{ window.history.pushState({call:1}, ''); }catch(e){}
   if (cfg.camara) startCam();
   $('connecting').classList.add('on');
   await sleep(1700);
   if (!inCall) return;
-  $('connecting').classList.remove('on');
+  $('connecting').classList.remove('on'); sparkle();
   callStart = Date.now(); $('timer').textContent = '00:00';
   timerInt = setInterval(() => { $('timer').textContent = fmt(Date.now() - callStart); }, 500);
   maxTimer = setTimeout(timeUp, Math.max(1, +cfg.maxMin || 8) * 60000);
   const greet = greetText || buildGreeting();
   history.push({role:'model', text:greet});
   await speak(greet, undefined, {cache:true});
+  if (!inCall) return;
+  if (cfg.guiada){ flowIdx = 0; await askCurrent(); return; }
   afterSpeak();
 }
 function afterSpeak(){ if (!inCall) return; if (cfg.manosLibres && !micPaused) setTimeout(listen, 300); else setState('idle'); }
 
+/* ===== CONVERSACIÓN GUIADA: preguntas fijas con audio guardado (respuesta instantánea) ===== */
+let flowIdx = 0;
+function FLOW(){
+  const n = nombre() || 'amiguito', lg = (cfg.logros || '').trim();
+  return [
+    {q:`Cuéntame, ${n}, ¿cómo te portaste este año?`,
+     si:[lg ? `¡Jo, jo, jo! ¡Eso me pone muy feliz! Los duendes me contaron que ${lg}.` : '¡Jo, jo, jo! ¡Eso me pone muy feliz! Los duendes me contaron cosas muy lindas de ti.'],
+     no:['Mmm, todos tenemos días difíciles. Lo importante es intentarlo de nuevo cada día, ¿ya?']},
+    {q:'¿Y fuiste al colegio este año?',
+     si:['¡Muy bien! Aprender cosas nuevas es pura magia.'],
+     no:['¡Ah, bueno! Seguro aprendiste muchas cosas igual.']},
+    {q:'¿Y fuiste bueno con tus amigos y compañeros?',
+     si:['¡Qué buen corazón tienes! Eso es lo que más me gusta.'],
+     no:['Mmm, recuerda que ser amable hace felices a los demás. ¡Yo sé que puedes!']},
+    {q:'Y ahora, la pregunta más importante… ¿qué te gustaría que te traiga esta Navidad?', regalo:true}
+  ];
+}
+const ANOTAR = 'Mmm, déjame anotarlo en mi lista mágica…';
+const IDEA_FIN = () => cfg.confirmarRegalo ? '¡Qué buena idea! Ya está en mi lista mágica y los duendes empezarán a prepararlo.' : '¡Qué buena idea! Ya lo anoté en mi lista mágica y los duendes harán todo lo posible.';
+const BYE = () => `Bueno, ${nombre() || 'amiguito'}, tengo que volver al taller con los duendes. ¡Pórtate muy bien, duérmete temprano en Nochebuena y feliz Navidad! ¡Jo, jo, jo!`;
+const ME_ESCUCHAS = () => `${nombre() || 'Amiguito'}, ¿me escuchas? La señal del Polo Norte está un poquito débil.`;
+function isNegative(t){ return /\b(no|mal|malo|mala|mas o menos|regular|poco|nunca|a veces|no se)\b/.test(norm(t)) && !/\b(muy bien|super bien|bien)\b/.test(norm(t).replace(/\bno muy bien\b/, '')); }
+function extractGift(t){
+  let g = String(t || '').trim().replace(/^(yo\s+)?(quiero|quisiera|me gustar[ií]a(\s+que\s+me\s+traigas)?(\s+tener)?|p[ií]do|deseo|que\s+me\s+traigas|tr[aá]eme)\s+/i, '').replace(/[.!?¡¿]+$/g, '').trim();
+  return g.slice(0, 70);
+}
+async function askCurrent(){
+  const f = FLOW()[flowIdx]; if (!f || !inCall) return;
+  history.push({role:'model', text:f.q});
+  await speak(f.q, undefined, {cache:true});
+  afterSpeak();
+}
+async function goodbye(){ await speak(BYE(), undefined, {cache:true}); await sleep(700); endCall(); }
+async function flowAnswer(text){
+  stopListening(); setState('thinking'); showSubs(null, cfg.subtitulos ? text : null);
+  history.push({role:'user', text});
+  const f = FLOW()[flowIdx];
+  if (!f || isGoodbye(text)) return goodbye();
+  if (f.regalo){
+    const g = extractGift(text);
+    const reply = g ? `¡Uy, ${g}! ${IDEA_FIN()}` : IDEA_FIN();
+    splitSentences(cleanText(reply)).forEach(p => { if (useNaturalVoice()) fetchVoiceCached(p); });  /* se genera mientras dice "déjame anotarlo" */
+    await speak(ANOTAR, undefined, {cache:true}); if (!inCall) return;
+    await speak(reply, undefined, {cache:true}); if (!inCall) return;
+    return goodbye();
+  }
+  await speak(pick(isNegative(text) ? f.no : f.si), undefined, {cache:true}); if (!inCall) return;
+  flowIdx++; nudges = 0;
+  await askCurrent();
+}
+/* todas las frases fijas de la llamada, para generarlas y guardarlas antes */
+function fixedPhrases(){
+  const out = [buildGreeting(), ANOTAR, IDEA_FIN(), BYE(), ME_ESCUCHAS(), ...FILLERS];
+  FLOW().forEach(f => { out.push(f.q); (f.si || []).forEach(x => out.push(x)); (f.no || []).forEach(x => out.push(x)); });
+  const parts = []; out.forEach(t => splitSentences(cleanText(t)).forEach(p => { if (!parts.includes(p)) parts.push(p); }));
+  return parts;
+}
+let prepRunning = null;
+function prepareVoices(onProgress){
+  if (!useNaturalVoice()) return Promise.resolve(0);
+  if (prepRunning) return prepRunning;
+  const list = fixedPhrases(); let done = 0, i = 0;
+  const worker = async () => { while (i < list.length){ const t = list[i++]; await fetchVoiceCached(t); done++; if (onProgress) onProgress(done, list.length); } };
+  prepRunning = Promise.all([worker(), worker(), worker()]).then(() => { prepRunning = null; return done; });
+  return prepRunning;
+}
+
 async function handleUser(text){
   if (!inCall) return;
+  if (cfg.guiada) return flowAnswer(text);
   stopListening(); setState('thinking'); showSubs(null, cfg.subtitulos ? text : null);
   history.push({role:'user', text});
   let fillerP = null;
   if (useNaturalVoice() && Math.random() < 0.75){
-    const fa = ttsReady.get(vkey(pick(FILLERS)));
-    if (fa){ setState('speaking'); fillerP = playB64(fa.audio, fa.mime).catch(() => {}); }
+    const ft = pick(FILLERS), fa = ttsReady.get(vkey(ft));
+    if (fa){ setState('speaking'); maybeLaugh(ft); fillerP = playB64(fa.audio, fa.mime).catch(() => {}); }
   }
   let reply = null, audio;
   if (cfg.url && navigator.onLine !== false){ try{ const res = await askBackend(); if (res){ reply = res.reply; audio = res.audio; } }catch(e){ reply = null; } }
@@ -671,6 +816,7 @@ async function nudge(){
     await speak(`Parece que se cortó un poquito la conexión, ${n}. Tengo que volver con los duendes. ¡Pórtate muy bien y feliz Navidad! ¡Jo, jo, jo!`, undefined, {cache:true});
     await sleep(600); endCall(); return;
   }
+  if (cfg.guiada){ await speak(ME_ESCUCHAS(), undefined, {cache:true}); if (!inCall) return; flowIdx = Math.min(flowIdx, FLOW().length - 1); await askCurrent(); return; }
   const opts = [`¿Sigues ahí, ${n}? Los renos hacen tanto ruido que no te escuché.`, `${n}, ¿me escuchas? Cuéntame algo, ¡me encanta conversar contigo!`, `Mmm, creo que la señal del Polo Norte está débil. ¿Me dices otra vez, ${n}?`];
   await speak(opts[Math.floor(Math.random() * opts.length)], undefined, {cache:true});
   afterSpeak();
@@ -685,7 +831,7 @@ async function timeUp(){
 function endCall(){
   if (!inCall) return;
   inCall = false; stopListening(); stopSpeaking(); stopCam(); teardownStage();
-  clearInterval(timerInt); clearTimeout(maxTimer); showKb(false); setState('none');
+  clearInterval(timerInt); clearTimeout(maxTimer); setState('none');
   $('connecting').classList.remove('on');
   hangTone();
   $('endDur').textContent = callStart ? fmt(Date.now() - callStart) : '00:00';
@@ -704,17 +850,6 @@ $('btnMic').onclick = () => {
   renderCtrls();
 };
 $('btnCam').onclick = () => { if (camOn) stopCam(); else startCam(); };
-
-/* teclado físico (Titan): escribir manda el mensaje */
-document.addEventListener('keydown', e => {
-  if (!inCall || document.activeElement === $('kbInput')) return;
-  if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey){ showKb(true); }
-});
-$('kbInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter'){ const t = e.target.value.trim(); e.target.value = ''; if (!SR || micBlocked) {} else showKb(false);
-    if (t && inCall && state !== 'thinking'){ stopSpeaking(); emptyCount = 0; nudges = 0; handleUser(t); } }
-  else if (e.key === 'Escape'){ showKb(false); }
-});
 
 /* ================= RESPUESTAS GUIONADAS (sin internet) ================= */
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -766,7 +901,7 @@ function bindCfg(){
   });
   labels();
 }
-function labels(){ $('lTono').textContent = (+cfg.tono).toFixed(2); $('lVel').textContent = (+cfg.velocidad).toFixed(2); }
+function labels(){ $('lGrav').textContent = (+cfg.gravedad).toFixed(2); $('lEco').textContent = (+cfg.eco).toFixed(2); $('lTono').textContent = (+cfg.tono).toFixed(2); $('lVel').textContent = (+cfg.velocidad).toFixed(2); }
 async function refreshSlots(){
   for (const slot of document.querySelectorAll('#config .slot')){
     const k = slot.dataset.v, st = slot.querySelector('[data-st]'), pv = slot.querySelector('video');
@@ -785,14 +920,21 @@ document.querySelectorAll('#config .slot').forEach(slot => {
     e.target.value = ''; refreshSlots(); };
   slot.querySelector('[data-del]').onclick = async () => { try{ await idbDel(k); }catch(e){} refreshSlots(); };
 });
+function personalize(){ const n = nombre(); $('homeSub').textContent = n ? 'Videollamada mágica para ' + n : 'Videollamadas mágicas'; $('incSub').textContent = n ? 'Llamando a ' + n + ' · Polo Norte' : 'Videollamada · Polo Norte'; }
 function openConfig(){ loadVoices(); fillVoices(); bindCfg(); refreshSlots(); $('apiOut').textContent = ''; show('config'); }
-$('btnCloseCfg').onclick = () => { saveCfg(); document.querySelectorAll('#config .slot video').forEach(v => { try{ v.pause(); }catch(e){} }); show('home'); };
+$('btnCloseCfg').onclick = () => { saveCfg(); personalize(); document.querySelectorAll('#config .slot video').forEach(v => { try{ v.pause(); }catch(e){} }); show('home'); };
+$('btnPrep').onclick = async () => {
+  const out = $('vozOut'); if (!(cfg.vozNatural && cfg.url)){ out.textContent = 'Activa la voz natural primero.'; return; }
+  voiceFails = 0; out.textContent = 'Preparando voces…';
+  const n = await prepareVoices((d, t) => { out.textContent = `Preparando voces… ${d} de ${t}`; });
+  out.textContent = `Listo: ${n} frases guardadas en el teléfono.` + (voiceFails ? ' (algunas fallaron: ' + lastVoiceErr + ')' : '');
+};
 $('btnTestVoz').onclick = async () => {
   const out = $('vozOut'); ac(); testingVoice = true; stopSpeaking();
   const t = '¡Jo, jo, jo! Hola, soy Santa Claus y te hablo desde el Polo Norte. ¿Te has portado bien este año?';
   try{
     if (cfg.vozNatural && cfg.url){ voiceFails = 0; out.textContent = 'Generando la voz de Santa…';
-      const a = await fetchVoice(t); prefetchFixed();
+      const a = await fetchVoice(t);
       if (a){ out.textContent = 'Voz natural: ' + (cfg.vozGemini || 'Algenib') + ' (' + (a.model || 'gemini') + ')'; await playB64(a.audio, a.mime); }
       else { out.textContent = 'No se pudo usar la voz natural (' + lastVoiceErr + '). Suena la del teléfono.'; await speakBrowser(t); }
     } else { out.textContent = 'Voz del teléfono'; await speakBrowser(t); }
@@ -817,6 +959,8 @@ $('btnTestApi').onclick = async () => {
   if (!cfg.url) msgs.push('Sin Gemini configurado: Santa usará respuestas guionadas.');
   if (!SR) msgs.push('Este navegador no reconoce voz: usa Chrome en Android.');
   $('homeMsg').textContent = msgs.join(' ');
+  personalize();
+  setTimeout(() => { try{ prepareVoices(); }catch(e){} }, 1500);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
