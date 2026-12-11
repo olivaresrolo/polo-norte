@@ -143,7 +143,7 @@ input[type=range]{width:100%}
   <p class="sub">Videollamadas mágicas</p>
   <button id="btnWait" class="btn primary">Recibir llamada de Santa</button>
   <p id="homeMsg" class="hint"></p>
-  <p class="tiny">v1.1</p>
+  <p class="tiny">v1.2</p>
 </section>
 
 <!-- ===== ESPERANDO ===== -->
@@ -256,7 +256,7 @@ input[type=range]{width:100%}
 /* ================= CONFIG ================= */
 const $ = id => document.getElementById(id);
 const LS_KEY = 'santa_cfg_v1';
-const DEF = {nombre:'', edad:'', regalo:'', confirmarRegalo:false, logros:'', extra:'', url:'', token:'',
+const DEF = {nombre:'', edad:'', regalo:'', confirmarRegalo:false, logros:'', extra:'', url:'https://script.google.com/macros/s/AKfycbx8pCLytsZENX5a_frgqeQoU1ryWzGjbvicuNx-boGQmT0-2L7j7Y_j0QUUMckzP0eaMw/exec', token:'',
   voz:'', tono:0.55, velocidad:0.92, espera:5, maxMin:8, manosLibres:true, camara:true, subtitulos:false};
 let cfg = loadCfg();
 function loadCfg(){ try{ return Object.assign({}, DEF, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); }catch(e){ return Object.assign({}, DEF); } }
