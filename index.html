@@ -143,7 +143,7 @@ input[type=range]{width:100%}
   <p class="sub">Videollamadas mágicas</p>
   <button id="btnWait" class="btn primary">Recibir llamada de Santa</button>
   <p id="homeMsg" class="hint"></p>
-  <p class="tiny">v1</p>
+  <p class="tiny">v1.1</p>
 </section>
 
 <!-- ===== ESPERANDO ===== -->
@@ -271,17 +271,40 @@ async function idbPut(k, v){ const db = await idb(); return new Promise((res, re
 async function idbGet(k){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction(ST, 'readonly'); const r = tx.objectStore(ST).get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); }); }
 async function idbDel(k){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction(ST, 'readwrite'); tx.objectStore(ST).delete(k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
 
-const vids = {escuchando:null, hablando:null};
+const vids = {escuchando:null, hablando:null};   // {url, seg:[ini,fin]|null}
 const blobUrls = [];
+/* Video por defecto (Mixkit, licencia libre): tramos del mismo clip vertical */
+const DEFAULT_SRC = 'https://assets.mixkit.co/videos/51339/51339-720.mp4';
+const DEFAULT_KEY = 'default_51339';
+const DEFAULT_SEG = {escuchando:[3.4, 7.0], hablando:[9.4, 12.7]};
+async function cacheDefault(){
+  try{ if (await idbGet(DEFAULT_KEY)) return;
+    const r = await fetch(DEFAULT_SRC, {mode:'cors'}); if (!r.ok) return;
+    const b = await r.blob(); if (b.size > 100000) await idbPut(DEFAULT_KEY, b);
+  }catch(e){}
+}
 async function repoHas(path){ try{ const r = await fetch(path, {method:'HEAD', cache:'no-store'}); return r.ok; }catch(e){ return false; } }
 async function loadVideos(){
   blobUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  let defUrl = null;
   for (const k of ['escuchando', 'hablando']){
     vids[k] = null;
     let b = null; try{ b = await idbGet(k); }catch(e){}
-    if (b){ const u = URL.createObjectURL(b); blobUrls.push(u); vids[k] = u; }
-    else if (await repoHas('videos/' + k + '.mp4')) vids[k] = 'videos/' + k + '.mp4';
+    if (b){ const u = URL.createObjectURL(b); blobUrls.push(u); vids[k] = {url:u, seg:null}; continue; }
+    if (await repoHas('videos/' + k + '.mp4')){ vids[k] = {url:'videos/' + k + '.mp4', seg:null}; continue; }
+    if (!defUrl){ let d = null; try{ d = await idbGet(DEFAULT_KEY); }catch(e){}
+      if (d){ defUrl = URL.createObjectURL(d); blobUrls.push(defUrl); } else { defUrl = DEFAULT_SRC; cacheDefault(); } }
+    vids[k] = {url:defUrl, seg:DEFAULT_SEG[k]};
   }
+}
+/* repetir solo un tramo del video */
+function setSeg(v, seg){
+  v._seg = seg || null;
+  if (v._segHooked) return; v._segHooked = true;
+  const chk = () => { const g = v._seg; if (g && (v.currentTime >= g[1] || v.currentTime < g[0] - 0.3)) v.currentTime = g[0]; };
+  v.addEventListener('loadedmetadata', () => { if (v._seg) v.currentTime = v._seg[0]; });
+  v.addEventListener('timeupdate', chk);
+  if ('requestVideoFrameCallback' in v){ const loop = () => { chk(); v.requestVideoFrameCallback(loop); }; v.requestVideoFrameCallback(loop); }
 }
 
 /* ================= PANTALLAS ================= */
@@ -379,8 +402,8 @@ function setupStage(){
   if (useSvg){ $('svgStage').appendChild(santaSVG()); return; }
   const listen = vids.escuchando || vids.hablando, talk = vids.hablando || vids.escuchando;
   hasSeparateTalk = !!(vids.escuchando && vids.hablando);
-  vL.src = listen; vL.play().catch(() => {});
-  if (hasSeparateTalk){ vT.src = talk; vT.play().catch(() => {}); } else { vT.removeAttribute('src'); vT.load(); }
+  setSeg(vL, listen.seg); vL.src = listen.url; vL.play().catch(() => {});
+  if (hasSeparateTalk){ setSeg(vT, talk.seg); vT.src = talk.url; vT.play().catch(() => {}); } else { vT.removeAttribute('src'); vT.load(); }
   vT.style.opacity = 0;
 }
 let mouthOn = false;
@@ -388,7 +411,7 @@ function setMouth(on){
   if (on === mouthOn) return; mouthOn = on;
   if (useSvg){ $('svgStage').classList.toggle('talking', on); return; }
   if (!hasSeparateTalk) return;
-  if (on){ try{ if (vT.duration) vT.currentTime = Math.random() * Math.max(0, vT.duration - 2); }catch(e){} vT.play().catch(() => {}); vT.style.opacity = 1; }
+  if (on){ try{ const g = vT._seg; if (g) vT.currentTime = g[0] + Math.random() * Math.max(0, (g[1] - g[0]) * 0.4); else if (vT.duration) vT.currentTime = Math.random() * Math.max(0, vT.duration - 2); }catch(e){} vT.play().catch(() => {}); vT.style.opacity = 1; }
   else vT.style.opacity = 0;
 }
 function teardownStage(){ [vL, vT].forEach(v => { try{ v.pause(); }catch(e){} }); setMouth(false); }
@@ -476,7 +499,7 @@ function incoming(){
   const src = vids.escuchando || vids.hablando;
   $('incBg').innerHTML = ''; $('incAvatar').innerHTML = '';
   if (src){
-    const mk = () => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.autoplay = true; v.src = src; v.play().catch(() => {}); return v; };
+    const mk = () => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.autoplay = true; setSeg(v, src.seg); v.src = src.url; v.play().catch(() => {}); return v; };
     $('incBg').appendChild(mk()); $('incAvatar').appendChild(mk());
   } else {
     const w = document.createElement('div'); w.className = 'svgwrap'; w.style.display = 'flex'; w.appendChild(santaSVG()); $('incBg').appendChild(w);
@@ -648,7 +671,7 @@ async function refreshSlots(){
     if (pv.dataset.url){ URL.revokeObjectURL(pv.dataset.url); pv.dataset.url = ''; }
     if (b){ const u = URL.createObjectURL(b); pv.dataset.url = u; pv.src = u; pv.classList.add('on'); pv.play().catch(() => {}); st.textContent = `Cargado: ${b.name || 'video'} (${(b.size / 1048576).toFixed(1)} MB)`; }
     else if (await repoHas('videos/' + k + '.mp4')){ pv.src = 'videos/' + k + '.mp4'; pv.classList.add('on'); pv.play().catch(() => {}); st.textContent = 'Usando videos/' + k + '.mp4 del repositorio'; }
-    else { pv.removeAttribute('src'); pv.classList.remove('on'); st.textContent = 'Sin video'; }
+    else { pv.removeAttribute('src'); pv.classList.remove('on'); st.textContent = 'Usando el video por defecto (Mixkit)'; }
   }
 }
 document.querySelectorAll('#config .slot').forEach(slot => {
@@ -676,7 +699,6 @@ $('btnTestApi').onclick = async () => {
 (async function init(){
   await loadVideos();
   const msgs = [];
-  if (!vids.escuchando && !vids.hablando) msgs.push('Aún no hay videos de Santa: se mostrará un Santa dibujado.');
   if (!cfg.url) msgs.push('Sin Gemini configurado: Santa usará respuestas guionadas.');
   if (!SR) msgs.push('Este navegador no reconoce voz: usa Chrome en Android.');
   $('homeMsg').textContent = msgs.join(' ');
